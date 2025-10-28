@@ -11,7 +11,7 @@ from config import (
 )
 from utils.STT import stt
 from utils.TTS import tts
-from agents.intent_detector import IntentDetector
+from agents.intent_ag import IntentDetectorAgent
 
 # Setting Up LiveKit
 os.environ["LIVEKIT_URL"] = LIVEKIT_URL
@@ -42,9 +42,9 @@ async def entrypoint(ctx: agents.JobContext):
 
     await session.start(     
         room=ctx.room,
-        agent=IntentDetector(),
+        agent=IntentDetectorAgent(),
         room_input_options=RoomInputOptions(
-            noise_cancellation=noise_cancellation.BVC()
+            noise_cancellation=noise_cancellation.BVCTelephony()
         )
     )
     print(f"Session User Data: {session.userdata}")

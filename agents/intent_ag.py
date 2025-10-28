@@ -3,13 +3,12 @@ from livekit.agents import (
     Agent,
     ChatContext
 )
-import time
 from pydantic_core import from_json
 from typing import Literal, Annotated
 from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
-from prompts.intent_detection import INTENT_DETECTION_PROMPT
-from agents.program_level import ProgramLevel
+from agents.course_ag import CourseAgent
+from prompts.intent_sp import INTENT_DETECTION_PROMPT
 
 # Intent Detection Schema Definition
 class IntentDetectionSchema(TypedDict):
@@ -22,7 +21,7 @@ class IntentDetectionSchema(TypedDict):
     ] 
 
 # Intent Detector Agent
-class IntentDetector(Agent):
+class IntentDetectorAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.initial_prompt = "नमस्ते {name}, मैं Neotech Campus से बोल रही हूँ। क्या मैं आपसे ही बात कर रही हूँ?"
@@ -64,9 +63,12 @@ class IntentDetector(Agent):
         if intent == 'Positive':
             self.session.userdata.call_hangup = True
             self.session.say(
-                text="अच्छा, आप कौन-सा कोर्स करना चाहते हैं?",
-                allow_interruptions=True
+                text="अच्छा, आप कौन-सा कोर्स करना चाहते हैं?"
             )
+            return self.session.update_agent(
+                agent=CourseAgent()
+            )
+
             # self.session.shutdown()
             # self.session.update_agent(
             #     agent=ProgramLevel()
