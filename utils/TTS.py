@@ -1,9 +1,12 @@
 from livekit.plugins import speechify
-from config import SPEECHIFY_API_KEY
+from configs.tts_cf import (
+    SPEECHIFY_API_KEY,
+    SPEECHIFY_MODEL_ID,
+    SPEECHIFY_VOICE_ID
+)
 
 tts = speechify.TTS(
     api_key=SPEECHIFY_API_KEY,
-    model='simba-multilingual',
-    voice_id='priya',
-    text_normalization=True
+    model=SPEECHIFY_MODEL_ID,
+    voice_id=SPEECHIFY_VOICE_ID
 )

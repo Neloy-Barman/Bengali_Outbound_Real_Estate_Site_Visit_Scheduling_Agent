@@ -35,9 +35,11 @@ async def entrypoint(ctx: agents.JobContext):
     session = AgentSession[UserSessionInfo](
         stt=stt,
         tts=tts,
+        turn_detection="stt",
         vad=silero.VAD.load(),
-        turn_detection=MultilingualModel(),
-        userdata=session_info
+        # turn_detection=MultilingualModel(),
+        userdata=session_info,
+        allow_interruptions=True,
     )
 
     await session.start(     
@@ -45,7 +47,7 @@ async def entrypoint(ctx: agents.JobContext):
         agent=IntentDetectorAgent(),
         room_input_options=RoomInputOptions(
             noise_cancellation=noise_cancellation.BVCTelephony()
-        )
+        ),
     )
     print(f"Session User Data: {session.userdata}")
     

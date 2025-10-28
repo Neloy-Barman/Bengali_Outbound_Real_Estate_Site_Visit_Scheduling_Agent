@@ -4,6 +4,7 @@ from livekit.agents import (
     ChatContext
 )
 from pydantic_core import from_json
+from agents.date_ag import DateAgent
 from typing import Literal, Annotated
 from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
@@ -57,6 +58,6 @@ class GuidanceAgent(Agent):
             text="आपके लिए किस दिन कॉल करना सुविधाजनक रहेगा?",
             allow_interruptions=True
         )
-        # return self.session.update_agent(
-        #     agent=
-        # )
+        return self.session.update_agent(
+            agent=DateAgent()
+        )
