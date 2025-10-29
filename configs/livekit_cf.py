@@ -1,8 +1,13 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(".env")
 
 LIVEKIT_URL=os.getenv("LIVEKIT_URL")
 LIVEKIT_API_KEY=os.getenv("LIVEKIT_API_KEY")
 LIVEKIT_API_SECRET=os.getenv("LIVEKIT_API_SECRET")
+
+# Variables
+TURN_DETECTION = "stt"
+USER_TIMEOUT = 8
+SILENCE_RETRY = 2

@@ -1,4 +1,4 @@
-from config import OPENAI_API_KEY
+from configs.llm_cf import OPENAI_API_KEY
 from livekit.plugins import openai
 from livekit.agents import ChatContext
 from typing import Any, Type, Optional

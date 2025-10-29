@@ -1,14 +1,20 @@
-from datetime import datetime
+# Core Python
 from pydantic import Field
-from livekit.agents import (
-    Agent,
-    ChatContext
-)
+from datetime import datetime
 from pydantic_core import from_json
-from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
 from typing import Union, Literal, Annotated
+
+# LIVEKIT 
+from livekit.agents import Agent
+
+# Prompt
 from prompts.time_sp import TIME_PROMPT_TEMPLATE
+
+# Helpers
+from helpers.llm_call import llm_node
+from helpers.context_gen import generate_chat_context
+
 
 # Time Schema Definition
 class TimeSchema(TypedDict):
@@ -37,24 +43,19 @@ class TimeAgent(Agent):
         # User Message
         usr_msg = new_message.content[0]
 
-        # Generation of Temporary Context
-        chat_ctx = ChatContext()
-
+        # Generation of Temporary Chat Context
         # Current Time
         current_time = datetime.now().strftime("%H:%M:S")
-
-        # System Prompt
-        chat_ctx.add_message(  
-            role='system',
-            content=TIME_PROMPT_TEMPLATE.format(current_time=current_time)
+        # Question
+        question = f"और किस समय कॉल करना आपके लिए ठीक रहेगा?"
+        # Answer
+        answer = usr_msg
+        chat_ctx = generate_chat_context(
+            SYSTEM_PROMPT=TIME_PROMPT_TEMPLATE.format(current_time=current_time),
+            question=question,
+            answer=answer
         )
-        # User Prompt
-        usr_msg_data = f"Question: और किस समय कॉल करना आपके लिए ठीक रहेगा?\nUser Reply: {usr_msg}"
-        chat_ctx.add_message(
-            role='user',
-            content=usr_msg_data
-        )
-
+        
         # LLM Response Generation
         response = await llm_node(
             chat_ctx=chat_ctx,

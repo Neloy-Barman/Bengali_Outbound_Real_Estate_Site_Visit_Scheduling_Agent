@@ -1,14 +1,22 @@
+# Core Python
 from pydantic import Field
-from livekit.agents import (
-    Agent,
-    ChatContext
-)
 from pydantic_core import from_json
-from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
 from typing import Union, Literal, Annotated
+
+# LIVEKIT 
+from livekit.agents import Agent
+
+# Agents
 from agents.guidance_ag import GuidanceAgent
+
+# Prompt
 from prompts.course_sp import COURSE_PROMPT_TEMPLATE
+
+# Helpers
+from helpers.llm_call import llm_node
+from helpers.context_gen import generate_chat_context
+
 
 # Course Schema Definition
 class CourseSchema(TypedDict):
@@ -31,27 +39,24 @@ class CourseSchema(TypedDict):
 class CourseAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
+        self.retry_count = 0
     
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
         # User Message
         usr_msg = new_message.content[0]
 
-        # Generation of Temporary Context
-        chat_ctx = ChatContext()
-
-        # System Prompt
-        chat_ctx.add_message(  
-            role='system',
-            content=COURSE_PROMPT_TEMPLATE
+        # Generation of Temporary Chat Context
+        # Question
+        question = f"अच्छा, आप कौन-सा कोर्स करना चाहते हैं?"
+        # Answer
+        answer = usr_msg
+        chat_ctx = generate_chat_context(
+            SYSTEM_PROMPT=COURSE_PROMPT_TEMPLATE,
+            question=question,
+            answer=answer
         )
-        # User Prompt
-        usr_msg_data = f"Question: अच्छा, आप कौन-सा कोर्स करना चाहते हैं?\nUser Reply: {usr_msg}"
-        chat_ctx.add_message(
-            role='user',
-            content=usr_msg_data
-        )
-
+        
         # LLM Response Generation
         response = await llm_node(
             chat_ctx=chat_ctx,
@@ -61,9 +66,32 @@ class CourseAgent(Agent):
         print(f"JSON Response: {json_response}")
         sentiment, course = json_response['sentiment'], json_response['course']
 
-        self.session.say(
-            text="क्या आप चाहेंगे कि मैं आपको हमारी एडमिशन टीम से कनेक्ट कर दूँ?"
-        )
-        return self.session.update_agent(
-            agent=GuidanceAgent()
-        )
+        if sentiment == 'Negative':
+            # Saving 4 HorseMen to empty
+            self.session.userdata.course = ''
+            self.session.userdata.advisor_guidance = ''
+            self.session.userdata.follow_up_time = ''
+            self.session.userdata.follow_up_date = ''
+            self.session.say(
+                text="ठीक है, आपसे बात करके अच्छा लगा। आपकी पढ़ाई और करियर के लिए शुभकामनाएँ, धन्यवाद!"
+            )
+            self.session.shutdown(drain=True)
+        if course != 'None':
+            self.session.userdata.course = course.capitalize()
+            self.session.say(
+                text="क्या आप चाहेंगे कि मैं आपको हमारी एडमिशन टीम से कनेक्ट कर दूँ?"
+            )
+            return self.session.update_agent(
+                agent=GuidanceAgent()
+            )
+        else:
+            self.retry_count += 1
+            if self.retry_count > 1:
+                self.session.say(
+                    text="ठीक है, आपसे बात करके अच्छा लगा। आपकी पढ़ाई और करियर के लिए शुभकामनाएँ, धन्यवाद!"
+                )
+                return self.session.shutdown(drain=True)
+            else:
+                self.session.say(
+                    text="कृपया बताइए, आप कौन-सा कोर्स करना चाहते हैं?"
+                )

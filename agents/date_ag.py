@@ -1,15 +1,22 @@
+# Core Python
 from datetime import date
 from pydantic import Field
-from livekit.agents import (
-    Agent,
-    ChatContext
-)
 from pydantic_core import from_json
-from agents.time_ag import TimeAgent
-from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
 from typing import Union, Literal, Annotated
+
+# LIVEKIT 
+from livekit.agents import Agent
+
+# Agents
+from agents.time_ag import TimeAgent
+
+# Prompt
 from prompts.date_sp import DATE_PROMPT_TEMPLATE 
+
+# Helpers
+from helpers.llm_call import llm_node
+from helpers.context_gen import generate_chat_context
 
 # Date Schema Definition
 class DateSchema(TypedDict):
@@ -37,23 +44,18 @@ class DateAgent(Agent):
 
         # User Message
         usr_msg = new_message.content[0]
-
-        # Generation of Temporary Context
-        chat_ctx = ChatContext()
-
+        
+        # Generation of Temporary Chat Context
+        # Question
+        question = "आपके लिए किस दिन कॉल करना सुविधाजनक रहेगा?"
+        # Answer
+        answer = usr_msg
         # Today's Date
         today = date.today().strftime("%Y/%m/%d")
-
-        # System Prompt
-        chat_ctx.add_message(  
-            role='system',
-            content=DATE_PROMPT_TEMPLATE.format(today=today)
-        )
-        # User Prompt
-        usr_msg_data = f"Question: आपके लिए किस दिन कॉल करना सुविधाजनक रहेगा?\nUser Reply: {usr_msg}"
-        chat_ctx.add_message(
-            role='user',
-            content=usr_msg_data
+        chat_ctx = generate_chat_context(
+            SYSTEM_PROMPT=DATE_PROMPT_TEMPLATE.format(today=today),
+            question=question,
+            answer=answer
         )
 
         # LLM Response Generation

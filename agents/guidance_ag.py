@@ -1,14 +1,21 @@
+# Core Python
 from pydantic import Field
-from livekit.agents import (
-    Agent,
-    ChatContext
-)
 from pydantic_core import from_json
-from agents.date_ag import DateAgent
 from typing import Literal, Annotated
-from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
+
+# LIVEKIT 
+from livekit.agents import Agent
+
+# Agents
+from agents.date_ag import DateAgent
+
+# Prompt
 from prompts.agree_sp import AGREE_PROMPT_TEMPLATE
+
+# Helpers
+from helpers.llm_call import llm_node
+from helpers.context_gen import generate_chat_context
 
 # Guidance Schema Definition
 class GuidanceSchema(TypedDict):
@@ -30,21 +37,17 @@ class GuidanceAgent(Agent):
         # User Message
         usr_msg = new_message.content[0]
 
-        # Generation of Temporary Context
-        chat_ctx = ChatContext()
-
-        # System Prompt
-        chat_ctx.add_message(  
-            role='system',
-            content=AGREE_PROMPT_TEMPLATE
+        # Generation of Temporary Chat Context
+        # Question
+        question = f"क्या मैं आपको हमारी टीम से कनेक्ट कर दूँ?"
+        # Answer
+        answer = usr_msg
+        chat_ctx = generate_chat_context(
+            SYSTEM_PROMPT=AGREE_PROMPT_TEMPLATE,
+            question=question,
+            answer=answer
         )
-        # User Prompt
-        usr_msg_data = f"Question: क्या मैं आपको हमारी टीम से कनेक्ट कर दूँ?\nUser Reply: {usr_msg}"
-        chat_ctx.add_message(
-            role='user',
-            content=usr_msg_data
-        )
-
+        
         # LLM Response Generation
         response = await llm_node(
             chat_ctx=chat_ctx,

@@ -1,14 +1,28 @@
+# Core Python
 from pydantic import Field
-from livekit.agents import (
-    Agent,
-    ChatContext
-)
 from pydantic_core import from_json
 from typing import Literal, Annotated
-from helpers.llm_call import llm_node
 from typing_extensions import TypedDict
+
+# LIVEKIT 
+from livekit.agents import Agent
+
+# Agents
 from agents.course_ag import CourseAgent
+from agents.fallback_ag import FallbackAgent
+
+# Prompt
 from prompts.intent_sp import INTENT_DETECTION_PROMPT
+
+# Helpers
+from helpers.llm_call import llm_node
+from helpers.context_gen import generate_chat_context
+
+# Pre-defined Queries and responses
+from predefined_qrs import (
+    QUERIES, 
+    RESPONSES
+)
 
 # Intent Detection Schema Definition
 class IntentDetectionSchema(TypedDict):
@@ -24,32 +38,27 @@ class IntentDetectionSchema(TypedDict):
 class IntentDetectorAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
-        self.initial_prompt = "नमस्ते {name}, मैं Neotech Campus से बोल रही हूँ। क्या मैं आपसे ही बात कर रही हूँ?"
-    
+        self.initial_prompt=QUERIES['welcome']['prompt'] 
+
     async def on_enter(self):
         return self.session.say(
-            text=f"{self.initial_prompt.replace('name', self.session.userdata.name)}"
+            text=self.initial_prompt.format(name=self.session.userdata.name)
         )
     
     async def on_user_turn_completed(self, turn_ctx, new_message):
-
         # User Message
         usr_msg = new_message.content[0]
 
-        # Generation of Temporary Context
-        chat_ctx = ChatContext()
-        
-        # System Prompt
-        chat_ctx.add_message(  
-            role='system',
-            content=INTENT_DETECTION_PROMPT
-        )
-        # User Prompt
+        # Generation of Temporary Chat Context
+        # Question
         name = self.session.userdata.name
-        usr_msg_data = f"Question: नमस्ते {name}, मैं Neotech Campus से बोल रही हूँ। क्या मैं आपसे ही बात कर रही हूँ?\nUser Reply: {usr_msg}"
-        chat_ctx.add_message(
-            role='user',
-            content=usr_msg_data
+        question = QUERIES['welcome']['prompt'].format(name=name)
+        # Answer
+        answer = usr_msg
+        chat_ctx = generate_chat_context(
+            SYSTEM_PROMPT=INTENT_DETECTION_PROMPT,
+            question=question,
+            answer=answer
         )
 
         # LLM Response Generation
@@ -61,15 +70,26 @@ class IntentDetectorAgent(Agent):
         print(f"JSON Response: {json_response}")
         intent = json_response['intent']
         if intent == 'Positive':
-            self.session.userdata.call_hangup = True
             self.session.say(
-                text="अच्छा, आप कौन-सा कोर्स करना चाहते हैं?"
+                text=QUERIES['course']['prompt']
             )
             return self.session.update_agent(
                 agent=CourseAgent()
             )
-
-            # self.session.shutdown()
-            # self.session.update_agent(
-            #     agent=ProgramLevel()
-            # )
+        elif intent == "Negative":
+            self.session.say(
+                text=RESPONSES['negative_acknowledgement']
+            )
+            return self.session.shutdown(drain=True)
+        elif intent == "Not_Interested":
+            self.session.say(
+                text=RESPONSES['call_hangup']
+            )
+            return self.session.shutdown(drain=True)
+        else:
+            self.session.say(
+                text=QUERIES['fallback']['prompt']
+            )
+            return self.session.update_agent(
+                agent=FallbackAgent()
+            )
