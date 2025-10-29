@@ -1,8 +1,5 @@
 # Core Python
-from pydantic import Field
-from pydantic_core import from_json
-from typing_extensions import TypedDict
-from typing import Union, Literal, Annotated
+import logging
 
 # LIVEKIT 
 from livekit.agents import Agent
@@ -13,28 +10,22 @@ from agents.guidance_ag import GuidanceAgent
 # Prompt
 from prompts.course_sp import COURSE_PROMPT_TEMPLATE
 
+# Schema
+from json_schemas.course_sc import CourseSchema
+
 # Helpers
 from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
+# Pre-defined Queries and responses
+from predefined_qrs import (
+    QUERIES, 
+    RESPONSES
+)
 
-# Course Schema Definition
-class CourseSchema(TypedDict):
-    sentiment: Annotated[
-        Literal["Positive", "Neutral", "Negative"],
-        Field(
-            ...,
-            description="Classified sentiment: Positive, Neutral, or Negative"
-        )
-    ]
-    course: Annotated[
-        Union[str, None],
-        Field(
-            ...,
-            description="Extracted course information. Format: 'degree_name in course_name' for combined mentions, 'degree_name' for degree only, 'course_name' for course only, or None if no course/degree is mentioned"
-        )
-    ]
-    
+# Variables
+from configs.livekit_cf import MAX_RETRY_COUNT
+
 # Course Agent
 class CourseAgent(Agent):
     def __init__(self):
@@ -58,12 +49,11 @@ class CourseAgent(Agent):
         )
         
         # LLM Response Generation
-        response = await llm_node(
+        json_response = await llm_node(
             chat_ctx=chat_ctx,
             response_schema=CourseSchema,
         )
-        json_response: CourseSchema = from_json(response)
-        print(f"JSON Response: {json_response}")
+        logging.info(f"JSON Response: {json_response}")
         sentiment, course = json_response['sentiment'], json_response['course']
 
         if sentiment == 'Negative':
@@ -73,25 +63,25 @@ class CourseAgent(Agent):
             self.session.userdata.follow_up_time = ''
             self.session.userdata.follow_up_date = ''
             self.session.say(
-                text="ठीक है, आपसे बात करके अच्छा लगा। आपकी पढ़ाई और करियर के लिए शुभकामनाएँ, धन्यवाद!"
+                text=RESPONSES['negative']
             )
-            self.session.shutdown(drain=True)
-        if course != 'None':
+            return self.session.shutdown(drain=True)
+        if course != None:
             self.session.userdata.course = course.capitalize()
             self.session.say(
-                text="क्या आप चाहेंगे कि मैं आपको हमारी एडमिशन टीम से कनेक्ट कर दूँ?"
+                text=QUERIES['guidance_choice']['prompt']
             )
             return self.session.update_agent(
                 agent=GuidanceAgent()
             )
         else:
             self.retry_count += 1
-            if self.retry_count > 1:
+            if self.retry_count > MAX_RETRY_COUNT:
                 self.session.say(
-                    text="ठीक है, आपसे बात करके अच्छा लगा। आपकी पढ़ाई और करियर के लिए शुभकामनाएँ, धन्यवाद!"
+                    text=RESPONSES['negative']
                 )
                 return self.session.shutdown(drain=True)
             else:
                 self.session.say(
-                    text="कृपया बताइए, आप कौन-सा कोर्स करना चाहते हैं?"
+                    text=QUERIES['course']['retry_prompt']
                 )

@@ -1,8 +1,5 @@
 # Core Python
-from pydantic import Field
-from pydantic_core import from_json
-from typing import Literal, Annotated
-from typing_extensions import TypedDict
+import logging
 
 # LIVEKIT 
 from livekit.agents import Agent
@@ -13,33 +10,36 @@ from agents.date_ag import DateAgent
 # Prompt
 from prompts.agree_sp import AGREE_PROMPT_TEMPLATE
 
+# Schema
+from json_schemas.guidance_sc import GuidanceSchema
+
 # Helpers
 from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
-# Guidance Schema Definition
-class GuidanceSchema(TypedDict):
-    sentiment: Annotated[
-        Literal["Positive", "Neutral", "Negative"],
-        Field(
-            ...,
-            description="Classified sentiment: Positive, Neutral, or Negative"
-        )
-    ]
+# Pre-defined Queries and responses
+from predefined_qrs import (
+    QUERIES, 
+    RESPONSES
+)
+
+# Variables
+from configs.livekit_cf import MAX_RETRY_COUNT
 
 # Guidance Agent
 class GuidanceAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
+        self.retry_count = 0
     
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
         # User Message
         usr_msg = new_message.content[0]
-
+        
         # Generation of Temporary Chat Context
         # Question
-        question = f"क्या मैं आपको हमारी टीम से कनेक्ट कर दूँ?"
+        question = QUERIES['guidance_choice']['prompt']
         # Answer
         answer = usr_msg
         chat_ctx = generate_chat_context(
@@ -49,18 +49,37 @@ class GuidanceAgent(Agent):
         )
         
         # LLM Response Generation
-        response = await llm_node(
+        json_response = await llm_node(
             chat_ctx=chat_ctx,
             response_schema=GuidanceSchema,
         )
-        json_response: GuidanceSchema = from_json(response)
-        print(f"JSON Response: {json_response}")
+        logging.info(f"JSON Response: {json_response}")
         sentiment = json_response['sentiment']
 
-        self.session.say(
-            text="आपके लिए किस दिन कॉल करना सुविधाजनक रहेगा?",
-            allow_interruptions=True
-        )
-        return self.session.update_agent(
-            agent=DateAgent()
-        )
+        if sentiment == 'Positive':
+            self.session.userdata.advisor_guidance = 'Yes'
+            self.session.userdata.follow_up_time = ''
+            self.session.userdata.follow_up_date = ''
+            self.session.say(
+                text=RESPONSES['positive']
+            )
+            return self.session.shutdown(drain=True)
+        elif sentiment == 'Negative':
+            self.session.userdata.advisor_guidance = 'No'
+            self.session.say(
+                text=QUERIES['date']['prompt']
+            )
+            return self.session.update_agent(
+                agent=DateAgent()
+            )
+        else:
+            self.retry_count += 1
+            if self.retry_count > MAX_RETRY_COUNT:
+                self.session.say(
+                    text=RESPONSES['negative']
+                )
+                return self.session.shutdown(drain=True)
+            else:
+                self.session.say(
+                    text=QUERIES['guidance_choice']['retry_prompt']
+                )

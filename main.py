@@ -100,7 +100,6 @@ async def entrypoint(ctx: agents.JobContext):
 if __name__ == "__main__":
     agents.cli.run_app(
         opts=agents.WorkerOptions(
-            entrypoint_fnc=entrypoint,
-
+            entrypoint_fnc=entrypoint
         )
     )

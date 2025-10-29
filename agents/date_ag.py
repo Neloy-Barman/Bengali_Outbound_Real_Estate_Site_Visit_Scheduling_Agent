@@ -1,9 +1,6 @@
 # Core Python
+import logging
 from datetime import date
-from pydantic import Field
-from pydantic_core import from_json
-from typing_extensions import TypedDict
-from typing import Union, Literal, Annotated
 
 # LIVEKIT 
 from livekit.agents import Agent
@@ -14,26 +11,21 @@ from agents.time_ag import TimeAgent
 # Prompt
 from prompts.date_sp import DATE_PROMPT_TEMPLATE 
 
+# Schema
+from json_schemas.date_sc import DateSchema
+
 # Helpers
 from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
-# Date Schema Definition
-class DateSchema(TypedDict):
-    sentiment: Annotated[
-        Literal["Positive", "Neutral", "Negative"],
-        Field(
-            ...,
-            description="Classified sentiment reflecting user's willingness toward scheduling: Positive for willing, Neutral for uncertain, Negative for unwilling"
-        )
-    ]
-    date: Annotated[
-        Union[str, None],
-        Field(
-            ...,
-            description="Extracted date in YYYY/MM/DD format if specific date is mentioned, None if no date found, date before today, or only temporal qualifiers without specific date"
-        )
-    ]
+# Pre-defined Queries and responses
+from predefined_qrs import (
+    QUERIES, 
+    RESPONSES
+)
+
+# Variables
+from configs.livekit_cf import MAX_RETRY_COUNT
     
 # Date Agent
 class DateAgent(Agent):
@@ -59,17 +51,36 @@ class DateAgent(Agent):
         )
 
         # LLM Response Generation
-        response = await llm_node(
+        json_response = await llm_node(
             chat_ctx=chat_ctx,
             response_schema=DateSchema,
         )
-        json_response: DateSchema = from_json(response)
-        print(f"JSON Response: {json_response}")
+        logging.info(f"JSON Response: {json_response}")
         sentiment, date_ = json_response['sentiment'], json_response['date']
 
-        self.session.say(
-            text="और किस समय कॉल करना आपके लिए ठीक रहेगा?"
-        )
-        return self.session.update_agent(
-            agent=TimeAgent()
-        )
+        if sentiment == 'Negative':
+            self.session.userdata.follow_up_date = ''
+            self.session.userdata.follow_up_time = ''
+            self.session.say(
+                text=RESPONSES['negative']
+            )
+            return self.session.shutdown(drain=True)
+        if date_ != None:
+            self.session.userdata.follow_up_date = date_
+            self.session.say(
+                text=QUERIES['time']['prompt']
+            )
+            return self.session.update_agent(
+                agent=TimeAgent()
+            )
+        else:
+            self.retry_count += 1
+            if self.retry_count > MAX_RETRY_COUNT:
+                self.session.say(
+                    text=RESPONSES['negative']
+                )
+                return self.session.shutdown(drain=True)
+            else:
+                self.session.say(
+                    text=QUERIES['date']['retry_prompt']
+                )

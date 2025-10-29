@@ -1,7 +1,5 @@
-flask
-streamlit
-PyQt6>=6.5
 python-dotenv
+livekit-agents[groq]~=1.2
 livekit-agents[openai]~=1.2
 livekit-agents[deepgram]~=1.2
 livekit-agents[speechify]~=1.2
