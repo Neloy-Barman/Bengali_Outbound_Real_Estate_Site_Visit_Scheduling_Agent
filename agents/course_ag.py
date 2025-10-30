@@ -7,6 +7,10 @@ from livekit.agents import Agent
 # Agents
 from agents.guidance_ag import GuidanceAgent
 
+# Utilities
+from utils.LLMs.groq_llm import groq_llm_call
+from utils.LLMs.openai_llm import openai_llm_call
+
 # Prompt
 from prompts.course_sp import COURSE_PROMPT_TEMPLATE
 
@@ -14,7 +18,6 @@ from prompts.course_sp import COURSE_PROMPT_TEMPLATE
 from json_schemas.course_sc import CourseSchema
 
 # Helpers
-from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
@@ -31,6 +34,7 @@ class CourseAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
+        self.session.userdata.current_stage = "course"
     
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
@@ -39,7 +43,7 @@ class CourseAgent(Agent):
 
         # Generation of Temporary Chat Context
         # Question
-        question = f"अच्छा, आप कौन-सा कोर्स करना चाहते हैं?"
+        question = QUERIES['course']['prompt']
         # Answer
         answer = usr_msg
         chat_ctx = generate_chat_context(
@@ -49,7 +53,7 @@ class CourseAgent(Agent):
         )
         
         # LLM Response Generation
-        json_response = await llm_node(
+        json_response = await groq_llm_call(
             chat_ctx=chat_ctx,
             response_schema=CourseSchema,
         )
@@ -75,7 +79,8 @@ class CourseAgent(Agent):
                 agent=GuidanceAgent()
             )
         else:
-            self.retry_count += 1
+            self.retry_count = self.session.userdata.silence_retry + 1
+            self.session.userdata.silence_retry += 1
             if self.retry_count > MAX_RETRY_COUNT:
                 self.session.say(
                     text=RESPONSES['negative']

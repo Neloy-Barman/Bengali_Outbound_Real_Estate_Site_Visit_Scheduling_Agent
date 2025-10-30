@@ -1,14 +1,13 @@
 import logging
 from livekit import agents
-from dataclasses import dataclass
 from livekit.plugins import silero, noise_cancellation
 from livekit.agents import AgentSession, RoomInputOptions
 
 # LIVEKIT Configuration Variables
 from configs.livekit_cf import (
     USER_TIMEOUT,
-    SILENCE_RETRY,
     TURN_DETECTION,
+    MAX_RETRY_COUNT
 )
 
 # Utils
@@ -25,15 +24,15 @@ from livekit.agents import (
     AgentStateChangedEvent
 )
 
-@dataclass
-class UserSessionInfo:
-    name: str
-    call_hangup: bool = False
-    follow_up_date: str = ''
-    follow_up_time: str = ''
-    advisor_guidance: str = 'No'
-    silence_retry = 0
-    
+# Schemas
+from utils.classes.usersession import UserSessionInfo
+
+# Pre-defined Queries and responses
+from predefined_qrs import (
+    QUERIES, 
+    RESPONSES
+)
+
 # Initializing Session User Data
 session_info = UserSessionInfo(
     name="Neloy"
@@ -47,6 +46,7 @@ async def entrypoint(ctx: agents.JobContext):
         vad=silero.VAD.load(),
         userdata=session_info,
         user_away_timeout=USER_TIMEOUT,
+        allow_interruptions=True    
     )
 
     @session.on("agent_state_changed")
@@ -63,14 +63,18 @@ async def entrypoint(ctx: agents.JobContext):
         if user_state == "away":
             logging.info("User is away.")
             session.userdata.silence_retry += 1
-            if session.userdata.silence_retry > SILENCE_RETRY:
+            if session.userdata.silence_retry > MAX_RETRY_COUNT:
                 session.say(
-                    text="ठीक है, कॉल उठाने के लिए धन्यवाद। आपका दिन शुभ हो!"
+                    text=RESPONSES["call_hangup"]
                 )
-                session.shutdown(drain=True)
+                return session.shutdown(drain=True)
             else:
+                stage = session.userdata.current_stage
+                retry_prompt = QUERIES[stage]['retry_prompt']
+                if stage == "welcome":
+                    retry_prompt.format(name=session.userdata.name)
                 session.say(
-                    text="कृपया बताइए, आप कौन-सा कोर्स करना चाहते हैं?"
+                    text=retry_prompt
                 )
         
     # @session.on("agent_false_interruption")
@@ -85,17 +89,15 @@ async def entrypoint(ctx: agents.JobContext):
         print(f"Session User Data: {session.userdata}")
         session.shutdown(drain=True)
         ctx.shutdown(reason="Hangup Event Captured.")
-    
-
 
     await session.start(     
         room=ctx.room,
         agent=IntentDetectorAgent(),
         room_input_options=RoomInputOptions(
-            noise_cancellation=noise_cancellation.NC()
+            noise_cancellation=noise_cancellation.NC(),
+
         ),
     )
-
 
 if __name__ == "__main__":
     agents.cli.run_app(
@@ -103,3 +105,4 @@ if __name__ == "__main__":
             entrypoint_fnc=entrypoint
         )
     )
+    

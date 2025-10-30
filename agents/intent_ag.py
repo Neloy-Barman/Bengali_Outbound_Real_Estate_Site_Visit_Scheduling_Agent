@@ -8,6 +8,10 @@ from livekit.agents import Agent
 from agents.course_ag import CourseAgent
 from agents.fallback_ag import FallbackAgent
 
+# Utilities
+from utils.LLMs.groq_llm import groq_llm_call
+from utils.LLMs.openai_llm import openai_llm_call
+
 # Schema
 from json_schemas.intent_detection_sc import IntentDetectionSchema
 
@@ -15,7 +19,6 @@ from json_schemas.intent_detection_sc import IntentDetectionSchema
 from prompts.intent_sp import INTENT_DETECTION_PROMPT
 
 # Helpers
-from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
@@ -28,6 +31,7 @@ from predefined_qrs import (
 class IntentDetectorAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
+        self.session.userdata.current_stage = "welcome"
         self.initial_prompt=QUERIES['welcome']['prompt']
         self.actions = {
             "Positive": {
@@ -70,7 +74,7 @@ class IntentDetectorAgent(Agent):
         )
 
         # LLM Response Generation
-        json_response = await llm_node(
+        json_response = await groq_llm_call(
             chat_ctx=chat_ctx,
             response_schema=IntentDetectionSchema,
         )

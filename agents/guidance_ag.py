@@ -7,6 +7,10 @@ from livekit.agents import Agent
 # Agents
 from agents.date_ag import DateAgent
 
+# Utilities
+from utils.LLMs.groq_llm import groq_llm_call
+from utils.LLMs.openai_llm import openai_llm_call
+
 # Prompt
 from prompts.agree_sp import AGREE_PROMPT_TEMPLATE
 
@@ -14,7 +18,6 @@ from prompts.agree_sp import AGREE_PROMPT_TEMPLATE
 from json_schemas.guidance_sc import GuidanceSchema
 
 # Helpers
-from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
@@ -31,7 +34,8 @@ class GuidanceAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
-    
+        self.session.userdata.current_stage = "guidance_choice"
+        
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
         # User Message
@@ -49,7 +53,7 @@ class GuidanceAgent(Agent):
         )
         
         # LLM Response Generation
-        json_response = await llm_node(
+        json_response = await groq_llm_call(
             chat_ctx=chat_ctx,
             response_schema=GuidanceSchema,
         )

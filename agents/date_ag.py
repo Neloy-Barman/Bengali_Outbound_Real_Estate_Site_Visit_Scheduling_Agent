@@ -8,6 +8,10 @@ from livekit.agents import Agent
 # Agents
 from agents.time_ag import TimeAgent
 
+# Utilities
+from utils.LLMs.groq_llm import groq_llm_call
+from utils.LLMs.openai_llm import openai_llm_call
+
 # Prompt
 from prompts.date_sp import DATE_PROMPT_TEMPLATE 
 
@@ -15,7 +19,6 @@ from prompts.date_sp import DATE_PROMPT_TEMPLATE
 from json_schemas.date_sc import DateSchema
 
 # Helpers
-from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
@@ -31,7 +34,9 @@ from configs.livekit_cf import MAX_RETRY_COUNT
 class DateAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
-    
+        self.retry_count = 0
+        self.session.userdata.current_stage = "date"
+            
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
         # User Message
@@ -39,7 +44,7 @@ class DateAgent(Agent):
         
         # Generation of Temporary Chat Context
         # Question
-        question = "आपके लिए किस दिन कॉल करना सुविधाजनक रहेगा?"
+        question = QUERIES['date']['prompt']
         # Answer
         answer = usr_msg
         # Today's Date
@@ -51,7 +56,7 @@ class DateAgent(Agent):
         )
 
         # LLM Response Generation
-        json_response = await llm_node(
+        json_response = await groq_llm_call(
             chat_ctx=chat_ctx,
             response_schema=DateSchema,
         )

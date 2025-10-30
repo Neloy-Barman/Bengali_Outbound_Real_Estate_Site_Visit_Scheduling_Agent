@@ -7,6 +7,10 @@ from livekit.agents import Agent
 # Agents
 from agents.course_ag import CourseAgent
 
+# Utilities
+from utils.LLMs.groq_llm import groq_llm_call
+from utils.LLMs.openai_llm import openai_llm_call
+
 # Prompt
 from prompts.fallback_sp import FALLBACK_PROMPT_TEMPLATE
 
@@ -14,7 +18,6 @@ from prompts.fallback_sp import FALLBACK_PROMPT_TEMPLATE
 from json_schemas.fallback_sc import FallbackSchema
 
 # Helpers
-from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
@@ -31,7 +34,8 @@ class FallbackAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
-    
+        self.session.userdata.current_stage = "fallback"
+        
     async def on_enter(self):
         logging.info("Fallback Agent Triggered...")
         return await super().on_enter()
@@ -52,7 +56,7 @@ class FallbackAgent(Agent):
         )
         
         # LLM Response Generation
-        json_response = await llm_node(
+        json_response = await groq_llm_call(
             chat_ctx=chat_ctx,
             response_schema=FallbackSchema,
         )

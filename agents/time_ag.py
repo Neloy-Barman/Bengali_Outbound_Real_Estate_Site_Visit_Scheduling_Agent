@@ -5,6 +5,10 @@ from datetime import datetime
 # LIVEKIT 
 from livekit.agents import Agent
 
+# Utilities
+from utils.LLMs.groq_llm import groq_llm_call
+from utils.LLMs.openai_llm import openai_llm_call
+
 # Prompt
 from prompts.time_sp import TIME_PROMPT_TEMPLATE
 
@@ -12,7 +16,6 @@ from prompts.time_sp import TIME_PROMPT_TEMPLATE
 from json_schemas.time_sc import TimeSchema
 
 # Helpers
-from helpers.llm_call import llm_node
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
@@ -28,7 +31,9 @@ from configs.livekit_cf import MAX_RETRY_COUNT
 class TimeAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
-    
+        self.retry_count = 0    
+        self.session.userdata.current_stage = "time"
+        
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
         # User Message
@@ -48,7 +53,7 @@ class TimeAgent(Agent):
         )
         
         # LLM Response Generation
-        json_response = await llm_node(
+        json_response = await groq_llm_call(
             chat_ctx=chat_ctx,
             response_schema=TimeSchema,
         )

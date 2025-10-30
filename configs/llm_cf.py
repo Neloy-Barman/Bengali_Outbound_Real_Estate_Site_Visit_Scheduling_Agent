@@ -9,7 +9,7 @@ OPENAI_MODEL_NAME='gpt-4o-mini'
 
 # GROQ
 GROQ_API_KEY=os.getenv("GROQ_API_KEY")
-GROQ_MODEL_NAME='meta-llama/llama-4-maverick-17b-128e-instruct'
+GROQ_MODEL_NAME='openai/gpt-oss-20b'
 
 # LLM Configurations
 TEMPERATURE = 0.6
