@@ -34,7 +34,11 @@ class CourseAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
+    
+    async def on_enter(self):
+        logging.info("Course Agent Triggered...")
         self.session.userdata.current_stage = "course"
+        return await super().on_enter()
     
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
@@ -72,6 +76,7 @@ class CourseAgent(Agent):
             return self.session.shutdown(drain=True)
         if course != None:
             self.session.userdata.course = course.capitalize()
+            self.session.userdata.silence_retry = 0
             self.session.say(
                 text=QUERIES['guidance_choice']['prompt']
             )

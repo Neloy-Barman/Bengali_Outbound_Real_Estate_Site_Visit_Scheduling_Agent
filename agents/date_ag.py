@@ -35,7 +35,11 @@ class DateAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
+    
+    async def on_enter(self):
+        logging.info("Date Agent Triggered...")
         self.session.userdata.current_stage = "date"
+        return await super().on_enter()
             
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
@@ -72,6 +76,7 @@ class DateAgent(Agent):
             return self.session.shutdown(drain=True)
         if date_ != None:
             self.session.userdata.follow_up_date = date_
+            self.session.userdata.silence_retry = 0
             self.session.say(
                 text=QUERIES['time']['prompt']
             )

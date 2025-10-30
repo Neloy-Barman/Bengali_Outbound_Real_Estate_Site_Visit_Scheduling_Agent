@@ -31,7 +31,6 @@ from predefined_qrs import (
 class IntentDetectorAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
-        self.session.userdata.current_stage = "welcome"
         self.initial_prompt=QUERIES['welcome']['prompt']
         self.actions = {
             "Positive": {
@@ -53,6 +52,8 @@ class IntentDetectorAgent(Agent):
         } 
 
     async def on_enter(self):
+        logging.info("Intent Agent Triggered...")
+        self.session.userdata.current_stage = "welcome"
         return self.session.say(
             text=self.initial_prompt.format(name=self.session.userdata.name)
         )
@@ -84,4 +85,5 @@ class IntentDetectorAgent(Agent):
         chosen = self.actions.get(intent)
         # Executions
         self.session.say(text=chosen['text'])
+        self.session.userdata.silence_retry = 0
         return chosen['action']()

@@ -7,7 +7,8 @@ from livekit.agents import AgentSession, RoomInputOptions
 from configs.livekit_cf import (
     USER_TIMEOUT,
     TURN_DETECTION,
-    MAX_RETRY_COUNT
+    MAX_RETRY_COUNT,
+    ALLOW_INTERRUPTIONS
 )
 
 # Utils
@@ -38,6 +39,8 @@ session_info = UserSessionInfo(
     name="Neloy"
 )
 
+
+
 async def entrypoint(ctx: agents.JobContext):
     session = AgentSession[UserSessionInfo](
         stt=create_stt(),
@@ -46,7 +49,7 @@ async def entrypoint(ctx: agents.JobContext):
         vad=silero.VAD.load(),
         userdata=session_info,
         user_away_timeout=USER_TIMEOUT,
-        allow_interruptions=True    
+        allow_interruptions=ALLOW_INTERRUPTIONS
     )
 
     @session.on("agent_state_changed")
@@ -61,7 +64,9 @@ async def entrypoint(ctx: agents.JobContext):
         user_state = event.new_state
         # logging.info(f"New User State: {user_state}")
         if user_state == "away":
+            session._user_state = "listening"
             logging.info("User is away.")
+            # logging.info(f"User Session Data: {session.userdata}")
             session.userdata.silence_retry += 1
             if session.userdata.silence_retry > MAX_RETRY_COUNT:
                 session.say(
@@ -72,7 +77,8 @@ async def entrypoint(ctx: agents.JobContext):
                 stage = session.userdata.current_stage
                 retry_prompt = QUERIES[stage]['retry_prompt']
                 if stage == "welcome":
-                    retry_prompt.format(name=session.userdata.name)
+                    retry_prompt = retry_prompt.format(name=session.userdata.name)
+                logging.info(f"Current Stage: {stage}; Retry Prompt: {retry_prompt}")
                 session.say(
                     text=retry_prompt
                 )
@@ -94,8 +100,7 @@ async def entrypoint(ctx: agents.JobContext):
         room=ctx.room,
         agent=IntentDetectorAgent(),
         room_input_options=RoomInputOptions(
-            noise_cancellation=noise_cancellation.NC(),
-
+            noise_cancellation=noise_cancellation.NC()
         ),
     )
 

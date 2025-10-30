@@ -34,10 +34,10 @@ class FallbackAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
-        self.session.userdata.current_stage = "fallback"
         
     async def on_enter(self):
         logging.info("Fallback Agent Triggered...")
+        self.session.userdata.current_stage = "fallback"
         return await super().on_enter()
     
     async def on_user_turn_completed(self, turn_ctx, new_message):
@@ -63,6 +63,7 @@ class FallbackAgent(Agent):
         logging.info(f"JSON Response: {json_response}")
         intent = json_response['intent']
         if intent == "Positive":
+            self.session.userdata.silence_retry = 0
             self.session.say(
                 text=QUERIES['course']['prompt']
             )

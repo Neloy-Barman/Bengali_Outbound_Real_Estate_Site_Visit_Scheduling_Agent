@@ -32,7 +32,11 @@ class TimeAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0    
+        
+    async def on_enter(self):
+        logging.info("Time Agent Triggered...")
         self.session.userdata.current_stage = "time"
+        return await super().on_enter()
         
     async def on_user_turn_completed(self, turn_ctx, new_message):
 

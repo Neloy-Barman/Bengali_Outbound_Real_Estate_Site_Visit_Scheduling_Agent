@@ -34,7 +34,11 @@ class GuidanceAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
         self.retry_count = 0
+    
+    async def on_enter(self):
+        logging.info("Guidance Agent Triggered...")
         self.session.userdata.current_stage = "guidance_choice"
+        return await super().on_enter()
         
     async def on_user_turn_completed(self, turn_ctx, new_message):
 
@@ -70,6 +74,7 @@ class GuidanceAgent(Agent):
             return self.session.shutdown(drain=True)
         elif sentiment == 'Negative':
             self.session.userdata.advisor_guidance = 'No'
+            self.session.userdata.silence_retry = 0
             self.session.say(
                 text=QUERIES['date']['prompt']
             )
