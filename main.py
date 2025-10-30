@@ -34,12 +34,14 @@ from predefined_qrs import (
     RESPONSES
 )
 
+# UserDB Manager
+from utils.aws.user_db_manager import UserDBManager
+
 # Initializing Session User Data
 session_info = UserSessionInfo(
+    mobile_number="123456",
     name="Neloy"
 )
-
-
 
 async def entrypoint(ctx: agents.JobContext):
     session = AgentSession[UserSessionInfo](
@@ -52,11 +54,14 @@ async def entrypoint(ctx: agents.JobContext):
         allow_interruptions=ALLOW_INTERRUPTIONS
     )
 
-    @session.on("agent_state_changed")
-    def on_agent_state_changed(event: AgentStateChangedEvent):
-        # logging.info(f"Agent State Changed......")
-        # logging.info(f"Agent State Changed Event: {event.model_dump_json()}")
-        pass
+    @session.on("close")
+    def on_session_close(event: CloseEvent):
+        # print(f"Close Event: {event}")
+        print(f"Session User Data: {session.userdata}")
+        response = UserDBManager().update_item(session_data=session.userdata)
+        logging.info(f"DB Updation Response: {response}")
+        session.shutdown(drain=True)
+        ctx.shutdown(reason="Hangup Event Captured.")
 
     @session.on("user_state_changed")
     def on_user_state_changed(event: UserStateChangedEvent):
@@ -82,19 +87,17 @@ async def entrypoint(ctx: agents.JobContext):
                 session.say(
                     text=retry_prompt
                 )
-        
+
     # @session.on("agent_false_interruption")
     # def on_agent_false_interruption(event: AgentFalseInterruptionEvent):
     #     print(f"False Interruption Event: {event}")
     #     print(f"Session User Data: {session.userdata}")
 
-
-    @session.on("close")
-    def on_session_close(event: CloseEvent):
-        print(f"Close Event: {event}")
-        print(f"Session User Data: {session.userdata}")
-        session.shutdown(drain=True)
-        ctx.shutdown(reason="Hangup Event Captured.")
+    # @session.on("agent_state_changed")
+    # def on_agent_state_changed(event: AgentStateChangedEvent):
+    #     # logging.info(f"Agent State Changed......")
+    #     # logging.info(f"Agent State Changed Event: {event.model_dump_json()}")
+    #     pass
 
     await session.start(     
         room=ctx.room,

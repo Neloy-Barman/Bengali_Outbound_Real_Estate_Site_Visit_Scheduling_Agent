@@ -25,3 +25,8 @@ def getToken():
 if __name__ == "__main__":
     # host=0.0.0.0 makes it reachable from other machines; remove for local-only
     app.run(host="127.0.0.1", port=5000, debug=True)
+
+  
+"""
+  Run Script Command: - python -m utils.servers.room_token_server
+"""
