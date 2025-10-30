@@ -1,3 +1,4 @@
+flask
 python-dotenv
 livekit-agents[groq]~=1.2
 livekit-agents[openai]~=1.2
