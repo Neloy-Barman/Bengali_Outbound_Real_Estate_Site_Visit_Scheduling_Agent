@@ -8,6 +8,6 @@ class UserSessionInfo:
     course: str = ''
     follow_up_date: str = ''
     follow_up_time: str = ''
-    advisor_guidance: str = 'No'
+    advisor_guidance: str = ''
     silence_retry: int = 0
     current_stage: str = "welcome"

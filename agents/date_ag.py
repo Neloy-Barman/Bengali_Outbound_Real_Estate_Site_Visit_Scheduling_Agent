@@ -11,6 +11,7 @@ from agents.time_ag import TimeAgent
 # Utilities
 from utils.LLMs.groq_llm import groq_llm_call
 from utils.LLMs.openai_llm import openai_llm_call
+from utils.others.date_utils import get_two_random_hindi_dates
 
 # Prompt
 from prompts.date_sp import DATE_PROMPT_TEMPLATE 
@@ -91,6 +92,8 @@ class DateAgent(Agent):
                 )
                 return self.session.shutdown(drain=True)
             else:
+                date_1, date_2 = get_two_random_hindi_dates()
+                retry_prompt = QUERIES['date']['retry_prompt'].format(date_1=date_1, date_2=date_2)
                 self.session.say(
-                    text=QUERIES['date']['retry_prompt']
+                    text=retry_prompt
                 )

@@ -1,15 +1,24 @@
 import boto3
+import logging
 from dataclasses import asdict
-from configs.userdb_cf import (
-    TABLE_NAME, 
-    REGION,
-    POP_KEYS
+from configs.aws_cf import (
+    POP_KEYS,
+    TABLE_NAME,
+    AWS_REGION,
+    AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY
 ) 
 from utils.classes.usersession import UserSessionInfo
+from botocore.exceptions import NoCredentialsError
 
 class UserDBManager:
     def __init__(self, table_name: str = TABLE_NAME):
-        self.client = boto3.resource("dynamodb",region_name=REGION)
+        self.client = boto3.resource(
+            "dynamodb",
+            region_name=AWS_REGION,
+            aws_access_key_id=AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+        )
         self.table = self.client.Table(table_name)
 
     def update_item(self, session_data: UserSessionInfo = {}):
@@ -31,13 +40,17 @@ class UserDBManager:
         # Remove trailing comma and space
         update_expression = update_expression.rstrip(', ')
     
-        # Perform update operation
-        response = self.table.update_item(
-            Key=key,
-            UpdateExpression=update_expression,
-            ExpressionAttributeNames=expression_attribute_names,
-            ExpressionAttributeValues=expression_attribute_values,
-            ReturnValues="UPDATED_NEW"
-        )
+        try:
+            # Perform update operation
+            response = self.table.update_item(
+                Key=key,
+                UpdateExpression=update_expression,
+                ExpressionAttributeNames=expression_attribute_names,
+                ExpressionAttributeValues=expression_attribute_values,
+                ReturnValues="UPDATED_NEW"
+            )
 
-        return response
+            return response
+        except NoCredentialsError as e:
+            logging.info(f"Credentials Error in data updation: {e}")
+            return None

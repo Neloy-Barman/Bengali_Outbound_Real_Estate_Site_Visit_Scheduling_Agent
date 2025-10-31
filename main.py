@@ -37,6 +37,9 @@ from predefined_qrs import (
 # UserDB Manager
 from utils.aws.user_db_manager import UserDBManager
 
+# Utils
+from utils.others.date_utils import get_two_random_hindi_dates
+
 # Initializing Session User Data
 session_info = UserSessionInfo(
     mobile_number="123456",
@@ -54,18 +57,9 @@ async def entrypoint(ctx: agents.JobContext):
         allow_interruptions=ALLOW_INTERRUPTIONS
     )
 
-    @session.on("close")
-    def on_session_close(event: CloseEvent):
-        # print(f"Close Event: {event}")
-        print(f"Session User Data: {session.userdata}")
-        response = UserDBManager().update_item(session_data=session.userdata)
-        logging.info(f"DB Updation Response: {response}")
-        session.shutdown(drain=True)
-        ctx.shutdown(reason="Hangup Event Captured.")
-
     @session.on("user_state_changed")
     def on_user_state_changed(event: UserStateChangedEvent):
-        # logging.info(f"User State Event: {event.model_dump_json()}")
+        logging.info(f"User State Event: {event.model_dump_json()}")
         user_state = event.new_state
         # logging.info(f"New User State: {user_state}")
         if user_state == "away":
@@ -83,10 +77,21 @@ async def entrypoint(ctx: agents.JobContext):
                 retry_prompt = QUERIES[stage]['retry_prompt']
                 if stage == "welcome":
                     retry_prompt = retry_prompt.format(name=session.userdata.name)
+                elif stage == "date":
+                    date_1, date_2 = get_two_random_hindi_dates()
+                    retry_prompt = retry_prompt.format(date_1=date_1, date_2=date_2)
                 logging.info(f"Current Stage: {stage}; Retry Prompt: {retry_prompt}")
                 session.say(
                     text=retry_prompt
                 )
+    
+    @session.on("close")
+    def on_session_close(event: CloseEvent):
+        # print(f"Close Event: {event}")
+        print(f"Session User Data: {session.userdata}")
+        response = UserDBManager().update_item(session_data=session.userdata)
+        logging.info(f"DB Updation Response: {response}")
+        ctx.shutdown(reason="Hangup Event Captured.")
 
     # @session.on("agent_false_interruption")
     # def on_agent_false_interruption(event: AgentFalseInterruptionEvent):
