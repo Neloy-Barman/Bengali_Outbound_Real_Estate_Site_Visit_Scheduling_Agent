@@ -22,7 +22,8 @@ from agents.intent_ag import IntentDetectorAgent
 from livekit.agents import (
     CloseEvent,
     UserStateChangedEvent,
-    AgentStateChangedEvent
+    AgentStateChangedEvent,
+    UserInputTranscribedEvent
 )
 
 # Schemas
@@ -38,6 +39,7 @@ from predefined_qrs import (
 from utils.aws.user_db_manager import UserDBManager
 
 # Utils
+from utils.others.logging_utils import setup_logging
 from utils.others.date_utils import get_two_random_hindi_dates
 
 # Initializing Session User Data
@@ -56,6 +58,11 @@ async def entrypoint(ctx: agents.JobContext):
         user_away_timeout=USER_TIMEOUT,
         allow_interruptions=ALLOW_INTERRUPTIONS
     )
+
+    @session.on("user_input_transcribed")
+    def on_user_input_transcribed(event: UserInputTranscribedEvent):
+        # logging.info(f"Transcription Event: {event.transcript}")
+        logging.info(f"User Transcription: {event.transcript}; Language: {event.language}") 
 
     @session.on("user_state_changed")
     def on_user_state_changed(event: UserStateChangedEvent):
@@ -92,14 +99,13 @@ async def entrypoint(ctx: agents.JobContext):
     @session.on("close")
     def on_session_close(event: CloseEvent):
         # print(f"Close Event: {event}")
-        print(f"Session User Data: {session.userdata}")
+        logging.info(f"Session User Data: {session.userdata}")
         response = UserDBManager().update_item(session_data=session.userdata)
         logging.info(f"DB Updation Response: {response}")
         # # Deleting the room
         # ctx.delete_room()
         # Shutting Down the Job Context
         ctx.shutdown(reason="Hangup Event Captured.")
-
     # @session.on("agent_false_interruption")
     # def on_agent_false_interruption(event: AgentFalseInterruptionEvent):
     #     print(f"False Interruption Event: {event}")
@@ -120,6 +126,11 @@ async def entrypoint(ctx: agents.JobContext):
     )
 
 if __name__ == "__main__":
+
+    # Setup Logging
+    setup_logging()
+
+    # Running the main App
     agents.cli.run_app(
         opts=agents.WorkerOptions(
             entrypoint_fnc=entrypoint
