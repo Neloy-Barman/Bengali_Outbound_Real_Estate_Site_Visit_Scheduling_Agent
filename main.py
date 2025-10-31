@@ -59,31 +59,35 @@ async def entrypoint(ctx: agents.JobContext):
 
     @session.on("user_state_changed")
     def on_user_state_changed(event: UserStateChangedEvent):
-        logging.info(f"User State Event: {event.model_dump_json()}")
-        user_state = event.new_state
-        # logging.info(f"New User State: {user_state}")
-        if user_state == "away":
-            session._user_state = "listening"
-            logging.info("User is away.")
-            # logging.info(f"User Session Data: {session.userdata}")
-            session.userdata.silence_retry += 1
-            if session.userdata.silence_retry > MAX_RETRY_COUNT:
-                session.say(
-                    text=RESPONSES["call_hangup"]
-                )
-                return session.shutdown(drain=True)
-            else:
-                stage = session.userdata.current_stage
-                retry_prompt = QUERIES[stage]['retry_prompt']
-                if stage == "welcome":
-                    retry_prompt = retry_prompt.format(name=session.userdata.name)
-                elif stage == "date":
-                    date_1, date_2 = get_two_random_hindi_dates()
-                    retry_prompt = retry_prompt.format(date_1=date_1, date_2=date_2)
-                logging.info(f"Current Stage: {stage}; Retry Prompt: {retry_prompt}")
-                session.say(
-                    text=retry_prompt
-                )
+        # logging.info(f"User State Event: {event.model_dump_json()}")
+        # logging.info(f"Session: {session._closing}")
+        closing = session._closing
+        # Checking of session is getting closed or not
+        if not closing:
+            user_state = event.new_state
+            # logging.info(f"New User State: {user_state}")
+            if user_state == "away":
+                session._user_state = "listening"
+                logging.info("User is away.")
+                # logging.info(f"User Session Data: {session.userdata}")
+                session.userdata.silence_retry += 1
+                if session.userdata.silence_retry > MAX_RETRY_COUNT:
+                    session.say(
+                        text=RESPONSES["call_hangup"]
+                    )
+                    return session.shutdown(drain=True)
+                else:
+                    stage = session.userdata.current_stage
+                    retry_prompt = QUERIES[stage]['retry_prompt']
+                    if stage == "welcome":
+                        retry_prompt = retry_prompt.format(name=session.userdata.name)
+                    elif stage == "date":
+                        date_1, date_2 = get_two_random_hindi_dates()
+                        retry_prompt = retry_prompt.format(date_1=date_1, date_2=date_2)
+                    logging.info(f"Current Stage: {stage}; Retry Prompt: {retry_prompt}")
+                    session.say(
+                        text=retry_prompt
+                    )
     
     @session.on("close")
     def on_session_close(event: CloseEvent):
@@ -91,6 +95,9 @@ async def entrypoint(ctx: agents.JobContext):
         print(f"Session User Data: {session.userdata}")
         response = UserDBManager().update_item(session_data=session.userdata)
         logging.info(f"DB Updation Response: {response}")
+        # # Deleting the room
+        # ctx.delete_room()
+        # Shutting Down the Job Context
         ctx.shutdown(reason="Hangup Event Captured.")
 
     # @session.on("agent_false_interruption")
