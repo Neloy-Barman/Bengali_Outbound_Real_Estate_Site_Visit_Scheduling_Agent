@@ -27,3 +27,9 @@ VAD_EVENTS = True
 UTTERANCE_END_MS = '3000'
 PROFANITY_FILTER = True
 SEGMENT_START_DIFFERENCE = 4
+
+# GROQ
+# API KEY
+GROQ_API_KEY=os.getenv("GROQ_API_KEY")
+# Configuration Variables
+GROQ_MODEL_NAME = "whisper-large-v3-turbo"

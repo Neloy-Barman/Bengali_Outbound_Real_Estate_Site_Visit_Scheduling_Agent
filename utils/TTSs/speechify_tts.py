@@ -4,7 +4,7 @@ from configs.tts_cf import (
     SPEECHIFY_VOICE_ID
 )
 
-def create_tts():
+def create_speechify_tts():
     return speechify.TTS(
         model=SPEECHIFY_MODEL_ID,
         voice_id=SPEECHIFY_VOICE_ID

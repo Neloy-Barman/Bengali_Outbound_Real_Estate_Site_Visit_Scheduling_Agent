@@ -12,7 +12,7 @@ from configs.stt_cf import (
     DEEPGRAM_MODEL_NAME,
 )
 
-def create_stt():
+def create_deepgram_stt():
     return deepgram.STT(
         api_key=DEEPGRAM_API_KEY,
         numerals=NUMERALS,

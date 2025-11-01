@@ -12,8 +12,11 @@ from configs.livekit_cf import (
 )
 
 # Utils
-from utils.STT import create_stt
-from utils.TTS import create_tts
+# STT
+from utils.STTs.groq_stt import create_groq_stt
+from utils.STTs.deepgram_stt import create_deepgram_stt
+# TTS
+from utils.TTSs.speechify_tts import create_speechify_tts
 
 # Agents
 from agents.intent_ag import IntentDetectorAgent
@@ -50,8 +53,8 @@ session_info = UserSessionInfo(
 
 async def entrypoint(ctx: agents.JobContext):
     session = AgentSession[UserSessionInfo](
-        stt=create_stt(),
-        tts=create_tts(),
+        stt=create_deepgram_stt(),
+        tts=create_speechify_tts(),
         turn_detection=TURN_DETECTION,
         vad=silero.VAD.load(),
         userdata=session_info,
@@ -61,7 +64,7 @@ async def entrypoint(ctx: agents.JobContext):
 
     @session.on("user_input_transcribed")
     def on_user_input_transcribed(event: UserInputTranscribedEvent):
-        # logging.info(f"Transcription Event: {event.transcript}")
+        # logging.info(f"Transcription Event: {event}")
         logging.info(f"User Transcription: {event.transcript}; Language: {event.language}") 
 
     @session.on("user_state_changed")
