@@ -1,9 +1,25 @@
 flask
 boto3
 python-dotenv
-livekit-agents[groq]~=1.2
-livekit-agents[openai]~=1.2
-livekit-agents[deepgram]~=1.2
-livekit-agents[speechify]~=1.2
-livekit-plugins-noise-cancellation~=0.2
-livekit-agents[silero,turn-detector]~=1.2
+livekit-agents[aws]
+livekit-agents[groq]
+livekit-agents[openai]
+livekit-agents[deepgram]
+livekit-agents[speechify]
+livekit-agents[assemblyai]
+livekit-agents[cartesia]
+livekit-plugins-noise-cancellation
+livekit-agents[silero,turn-detector]
+
+## Previous
+# flask
+# boto3
+# python-dotenv
+# livekit-agents[aws]~=1.2
+# livekit-agents[groq]~=1.2
+# livekit-agents[openai]~=1.2
+# livekit-agents[deepgram]~=1.2
+# livekit-agents[speechify]~=1.2
+# livekit-agents[assemblyai]~=1.2
+# livekit-plugins-noise-cancellation~=0.2
+# livekit-agents[silero,turn-detector]~=1.2

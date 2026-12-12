@@ -1,7 +1,7 @@
 # Core Python
 import logging
 
-# LIVEKIT 
+# LIVEKIT
 from livekit.agents import Agent
 
 # Agents
@@ -22,42 +22,46 @@ from prompts.intent_sp import INTENT_DETECTION_PROMPT
 from helpers.context_gen import generate_chat_context
 
 # Pre-defined Queries and responses
-from predefined_qrs import (
-    QUERIES, 
-    RESPONSES
-)
+from predefined_qrs import QUERIES, RESPONSES
+
 
 # Intent Detector Agent
 class IntentDetectorAgent(Agent):
     def __init__(self):
         super().__init__(instructions="")
-        self.initial_prompt=QUERIES['welcome']['prompt']
+        self.initial_prompt = QUERIES["welcome"]["prompt"]
         self.actions = {
             "Positive": {
-                "text": QUERIES['course']['prompt'],
-                "action": lambda: self.session.update_agent(agent=CourseAgent())
+                "text": QUERIES["course"]["prompt"],
+                "action": lambda: self.session.update_agent(
+                    agent=CourseAgent(),
+                ),
             },
             "Negative": {
-                "text": RESPONSES['negative_acknowledgement'],
-                "action": lambda: self.session.shutdown(drain=True)
+                "text": RESPONSES["negative_acknowledgement"],
+                "action": lambda: self.session.shutdown(drain=True),
             },
             "Not_Interested": {
-                "text": RESPONSES['call_hangup'],
-                "action": lambda: self.session.shutdown(drain=True)
+                "text": RESPONSES["call_hangup"],
+                "action": lambda: self.session.shutdown(drain=True),
             },
             "Others": {
-                "text": QUERIES['fallback']['prompt'],
-                "action": lambda: self.session.update_agent(agent=FallbackAgent())
-            }
-        } 
+                "text": QUERIES["fallback"]["prompt"],
+                "action": lambda: self.session.update_agent(
+                    agent=FallbackAgent(),
+                ),
+            },
+        }
 
     async def on_enter(self):
         logging.info("Intent Agent Triggered...")
         self.session.userdata.current_stage = "welcome"
         return self.session.say(
-            text=self.initial_prompt.format(name=self.session.userdata.name)
+            text=self.initial_prompt.format(
+                name=self.session.userdata.name,
+            )
         )
-    
+
     async def on_user_turn_completed(self, turn_ctx, new_message):
         # User Message
         usr_msg = new_message.content[0]
@@ -65,13 +69,11 @@ class IntentDetectorAgent(Agent):
         # Generation of Temporary Chat Context
         # Question
         name = self.session.userdata.name
-        question = QUERIES['welcome']['prompt'].format(name=name)
+        question = QUERIES["welcome"]["prompt"].format(name=name)
         # Answer
         answer = usr_msg
         chat_ctx = generate_chat_context(
-            SYSTEM_PROMPT=INTENT_DETECTION_PROMPT,
-            question=question,
-            answer=answer
+            SYSTEM_PROMPT=INTENT_DETECTION_PROMPT, question=question, answer=answer
         )
 
         # LLM Response Generation
@@ -80,10 +82,10 @@ class IntentDetectorAgent(Agent):
             response_schema=IntentDetectionSchema,
         )
         logging.info(f"JSON Response: {json_response}")
-        intent = json_response['intent']
+        intent = json_response["intent"]
         # Choosen Intent
         chosen = self.actions.get(intent)
         # Executions
-        self.session.say(text=chosen['text'])
+        self.session.say(text=chosen["text"])
         self.session.userdata.silence_retry = 0
-        return chosen['action']()
+        return chosen["action"]()

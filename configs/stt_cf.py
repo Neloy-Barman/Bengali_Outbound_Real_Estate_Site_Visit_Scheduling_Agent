@@ -3,9 +3,12 @@ from dotenv import load_dotenv
 
 load_dotenv(".env")
 
+# GLOBAL
+LANGUAGE = "hi"
+
 # DEEPGRAM
 # API KEY
-DEEPGRAM_API_KEY=os.getenv("DEEPGRAM_API_KEY")
+DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY")
 
 # Configuration Variables
 DEEPGRAM_MODEL_NAME = "nova-3-general"
@@ -24,12 +27,26 @@ SUBTRACT_SILENCE_PERIOD = -3.0
 MAX_SILENCE_RETRY_COUNT = 2
 MAX_RETRY_FINAL_SLEEP_TIMER = 3
 VAD_EVENTS = True
-UTTERANCE_END_MS = '3000'
+UTTERANCE_END_MS = "3000"
 PROFANITY_FILTER = True
 SEGMENT_START_DIFFERENCE = 4
 
 # GROQ
 # API KEY
-GROQ_API_KEY=os.getenv("GROQ_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 # Configuration Variables
 GROQ_MODEL_NAME = "whisper-large-v3-turbo"
+
+# AWS
+AWS_REGION = os.getenv("AWS_REGION")
+AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
+AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
+
+# ASSEMBLY AI
+# API KEY
+ASSEMBLYAI_API_KEY = os.getenv("ASSEMBLYAI_API_KEY")
+
+# CARTESIA
+# API KEY
+CARTESIA_API_KEY = os.getenv("CARTESIA_API_KEY")
+CARTESIA_MODEL_NAME = "ink-whisper"

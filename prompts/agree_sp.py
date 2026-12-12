@@ -1,3 +1,4 @@
+# Previous
 AGREE_PROMPT_TEMPLATE = """
     ## ROLE & OBJECTIVE
     - Detect the **sentiment** of the user reply for the given question based on the action suggested in the question.
