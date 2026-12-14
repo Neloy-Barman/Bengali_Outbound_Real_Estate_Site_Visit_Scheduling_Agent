@@ -5,6 +5,7 @@ from livekit.agents import AgentSession, RoomInputOptions, AgentServer
 
 # LIVEKIT Configuration Variables
 from configs.livekit_cf import (
+    AGENT_NAME,
     USER_TIMEOUT,
     TURN_DETECTION,
     MAX_RETRY_COUNT,
@@ -17,8 +18,8 @@ from configs.livekit_cf import (
 # from utils.STTs.groq_stt import create_groq_stt
 # from utils.STTs.deepgram_stt import create_deepgram_stt
 # from utils.STTs.assemblyai_stt import create_assemblyai_stt
-
-from utils.STTs.cartesia_stt import create_cartesia_stt
+# from utils.STTs.cartesia_stt import create_cartesia_stt
+from utils.STTs.speechmatics_stt import create_speechmatics_stt
 
 # TTS
 # from utils.TTSs.speechify_tts import create_speechify_tts
@@ -46,21 +47,24 @@ from utils.aws.user_db_manager import UserDBManager
 
 # Utils
 from utils.others.logging_utils import setup_logging
-from utils.others.date_utils import get_two_random_hindi_dates
+from utils.others.date_utils import get_two_random_bengali_dates
 
 # Initializing Session User Data
 session_info = UserSessionInfo(
     mobile_number="123456",
-    name="Neloy",
+    # name="Neloy",
+    name="নিলয়",
 )
 
 server = AgentServer()
 
 
-@server.rtc_session()
+@server.rtc_session(
+    agent_name=AGENT_NAME,
+)
 async def entrypoint(ctx: agents.JobContext):
     session = AgentSession[UserSessionInfo](
-        stt=create_cartesia_stt(),
+        stt=create_speechmatics_stt(),
         tts=create_cartesia_tts(),
         turn_detection=TURN_DETECTION,
         vad=silero.VAD.load(),
@@ -99,7 +103,7 @@ async def entrypoint(ctx: agents.JobContext):
                     if stage == "welcome":
                         retry_prompt = retry_prompt.format(name=session.userdata.name)
                     elif stage == "date":
-                        date_1, date_2 = get_two_random_hindi_dates()
+                        date_1, date_2 = get_two_random_bengali_dates()
                         retry_prompt = retry_prompt.format(date_1=date_1, date_2=date_2)
                     logging.info(
                         f"Current Stage: {stage}; Retry Prompt: {retry_prompt}"

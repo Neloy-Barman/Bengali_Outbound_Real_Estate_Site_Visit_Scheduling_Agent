@@ -10,6 +10,7 @@ livekit-agents[assemblyai]
 livekit-agents[cartesia]
 livekit-plugins-noise-cancellation
 livekit-agents[silero,turn-detector]
+livekit-agents[speechmatics]
 
 ## Previous
 # flask

@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conversation Flow Diagram — Bijazen Voice AI Agent 'Tania'</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px 20px 48px;
+        font-family:
+          "Inter",
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        transition:
+          background 0.25s,
+          color 0.25s;
+      }
+      body[data-theme="dark"] {
+        background: #0b1220;
+        color: #e2e8f0;
+      }
+      body[data-theme="light"] {
+        background: #eef2f7;
+        color: #1e293b;
+      }
+      .wrap {
+        max-width: 1340px;
+        margin: 0 auto;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .toolbar button {
+        background: #4f46e5;
+        color: #fff;
+        border: 0;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .toolbar button:hover {
+        background: #4338ca;
+      }
+      #themeBtn {
+        background: #0f766e;
+      }
+      #themeBtn:hover {
+        background: #0d9488;
+      }
+      .toolbar .hint {
+        font-size: 13px;
+        border: 1px solid;
+        padding: 8px 12px;
+        border-radius: 8px;
+      }
+      body[data-theme="light"] .hint {
+        background: #fff;
+        border-color: #e2e8f0;
+        color: #475569;
+      }
+      body[data-theme="dark"] .hint {
+        background: #111c30;
+        border-color: #243b55;
+        color: #cbd5e1;
+      }
+      body[data-theme="light"] .hint code {
+        background: #f1f5f9;
+      }
+      body[data-theme="dark"] .hint code {
+        background: #1e293b;
+        color: #e2e8f0;
+      }
+      .toolbar code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 14px;
+      }
+      body[data-theme="light"] svg {
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+      }
+      body[data-theme="dark"] svg {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+      .note {
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      body[data-theme="light"] .note {
+        color: #64748b;
+      }
+      body[data-theme="dark"] .note {
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body data-theme="dark">
+    <div class="wrap">
+      <div class="toolbar">
+        <button onclick="downloadSVG()">⬇ Download SVG</button>
+        <button onclick="downloadPNG()">⬇ Download PNG</button>
+        <button id="themeBtn" onclick="toggleTheme()">☀️ Light theme</button>
+        <span class="hint"
+          >✏️ <b>Dynamic:</b> edit the text in <code>QUERIES</code> /
+          <code>RESPONSES</code> at the top of the script — every box in the
+          diagram updates automatically.</span
+        >
+      </div>
+      <svg
+        id="diagram"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Conversation flow diagram"
+      ></svg>
+      <p class="note">
+        Tip: open this file in a browser to edit the text and re-export, or use
+        Print → Save as PDF to share with a recruiter.
+      </p>
+    </div>
+    <script>
+      /* ================================================================
+   ✏️  EDIT YOUR TEXT HERE — single source of truth.
+   Change a line here and every box that uses it in the diagram
+   updates automatically.
+   ================================================================ */
+      const QUERIES = {
+        welcome: {
+          prompt:
+            "আসসালামু আলাইকুম। আমি বিজাজেস প্রপার্টি থেকে একজন প্রপার্টি অ্যাডভাইজার বলছি। আমি কি {name}-এর সাথে কথা বলছি?",
+          retry_prompt: "আমি কি {name}-এর সাথে কথা বলছি?",
+        },
+        fallback: {
+          prompt:
+            "আসলে আমরা একটি প্রপার্টি সম্পর্কে আপনাকে কিছু তথ্য জানাতে চাচ্ছিলাম। আপনার কি এখন একটু কথা বলার সময় হবে?",
+          retry_prompt:
+            "প্রপার্টি সংক্রান্ত একটি বিষয়ে আপনার সাথে একটু কথা বলতে চাচ্ছিলাম। আপনার কি সময় হবে?",
+        },
+        property_pitch: {
+          prompt:
+            "আমাদের কাছে উত্তরায় বিক্রির জন্য একটি দুই বেডরুমের ফ্ল্যাট রয়েছে। আপনি কি ফ্ল্যাটটি সম্পর্কে জানতে আগ্রহী?",
+          retry_prompt:
+            "উত্তরায় আমাদের দুই বেডরুমের ফ্ল্যাটটি সম্পর্কে কি আপনি জানতে চান?",
+        },
+        guidance_choice: {
+          prompt:
+            "আপনি সরাসরি ফ্ল্যাটটি ঘুরে দেখতে পারেন। আপনার জন্য কি একটি সাইট ভিজিটের ব্যবস্থা করে দেব?",
+          retry_prompt: "আপনি কি সরাসরি ফ্ল্যাটটি দেখতে যেতে চান?",
+        },
+        date: {
+          prompt: "আপনার সুবিধামতো কোন দিন ফ্ল্যাটটি দেখতে যেতে পারবেন?",
+          retry_prompt:
+            "কোন দিনটি আপনার জন্য সুবিধাজনক হবে? যেমন, {date_1} অথবা {date_2}?",
+        },
+        time: {
+          prompt: "সেদিন কোন সময়ে আপনার আসতে সুবিধা হবে?",
+          retry_prompt:
+            "কোন সময়টি আপনার জন্য ভালো হবে? যেমন, সকাল ১১টা অথবা সন্ধ্যা ৬টা?",
+        },
+      };
+
+      const RESPONSES = {
+        negative_acknowledgement:
+          "অসুবিধার জন্য দুঃখিত। ভবিষ্যতে প্রপার্টি কেনার পরিকল্পনা থাকলে আমাদের সাথে যোগাযোগ করতে পারেন। আপনার সময় দেওয়ার জন্য ধন্যবাদ।",
+        call_hangup:
+          "ঠিক আছে, আপনার সময় দেওয়ার জন্য অনেক ধন্যবাদ। ভালো থাকবেন।",
+        fallback:
+          "ঠিক আছে, আমাদের কলটি রিসিভ করার জন্য ধন্যবাদ। আপনার দিনটি ভালো কাটুক!",
+        positive:
+          "ধন্যবাদ! তাহলে আমরা এই দিন ও সময় অনুযায়ী সাইট ভিজিটের ব্যবস্থা করব। আমাদের টিম শীঘ্রই আপনার সাথে যোগাযোগ করে বিস্তারিত জানিয়ে দেবে। ভালো থাকবেন!",
+        negative:
+          "ঠিক আছে, আপনার সাথে কথা বলে ভালো লাগলো। ভবিষ্যতে প্রপার্টি কেনার পরিকল্পনা থাকলে আমাদের সাথে যোগাযোগ করতে পারেন। ধন্যবাদ!",
+      };
+      /* ===================== END OF EDITABLE TEXT ===================== */
+
+      /*
+       * OPTIONAL DIAGRAM TEXT
+       * Leave either property empty or commented out to hide that line.
+       * Add/uncomment a string to display it.
+       */
+      const OPTIONAL_TEXT = {
+        // title: "Conversation Flow Diagram",
+        // subtitle: "Bijazen Property Limited · Outbound Voice AI Agent 'Tania' (Bengali) · LiveKit",
+        // footer: "Bijazen Property Limited — Voice AI Agent 'Tania' · Pre-sales: qualify interest → book a site visit",
+      };
+
+      // ---- stage configuration (structure only; all text comes from above) ----
+      const GREEN = "#059669"; // stage headers
+      const PURPLE = "#7c3aed"; // fallback agent header
+      const STAGES = [
+        {
+          id: "welcome",
+          n: 1,
+          agent: "Welcome / Intent Detection Agent",
+          query: "welcome",
+          color: GREEN,
+          llm: "Classify sentiment",
+          chipW: 460,
+        },
+        {
+          id: "property_pitch",
+          n: 2,
+          agent: "Property Pitch Agent",
+          query: "property_pitch",
+          color: GREEN,
+          llm: "Classify sentiment",
+        },
+        {
+          id: "guidance",
+          n: 3,
+          agent: "Guidance Agent",
+          query: "guidance_choice",
+          color: GREEN,
+          llm: "Classify sentiment",
+        },
+        {
+          id: "date",
+          n: 4,
+          agent: "Date Agent",
+          query: "date",
+          color: GREEN,
+          llm: "Classify sentiment + Extract Date",
+        },
+        {
+          id: "time",
+          n: 5,
+          agent: "Time Agent",
+          query: "time",
+          color: GREEN,
+          llm: "Classify sentiment + Extract Time",
+        },
+      ];
+      const FALLBACK = {
+        id: "fallback",
+        n: 6,
+        agent: "Fallback Agent",
+        query: "fallback",
+        color: PURPLE,
+        llm: "Classify sentiment",
+      };
+
+      // ---- response modules — each response is its OWN separate rectangle ----
+      // (the `used` data is kept for later; the USED AT section is commented out below)
+      const RESP_MODULES = {
+        ack: {
+          key: "negative_acknowledgement",
+          sub: "Wrong person / wrong number",
+          used: "Welcome → Negative",
+          kind: "neg",
+        },
+        negative: {
+          key: "negative",
+          sub: "Not interested in the property or the visit",
+          used: "Welcome → Not interested · Property Pitch, Guidance, Date, Time → Negative",
+          kind: "neg",
+        },
+        fallback: {
+          key: "fallback",
+          sub: "User declines the fallback question",
+          used: "Fallback Agent → Negative",
+          kind: "close",
+        },
+        hangup: {
+          key: "call_hangup",
+          sub: "Too many silent / unclear replies",
+          used: "Any stage → retries exhausted",
+          kind: "close",
+        },
+      };
+
+      // ---- themes ----
+      const THEMES = {
+        dark: {
+          svgBg: "#0f172a",
+          title: "#f8fafc",
+          subtitle: "#94a3b8",
+          ink: "#e2e8f0",
+          muted: "#94a3b8",
+          faint: "#64748b",
+          cardFill: "#1e293b",
+          cardStroke: "#334155",
+          chipFill: "#2b2210",
+          chipStroke: "#d97706",
+          chipLabel: "#f59e0b",
+          chipText: "#fcd34d",
+          campaignFill: "#1e293b",
+          campaignStroke: "#475569",
+          campaignText: "#cbd5e1",
+          arrow: "#94a3b8",
+          arrowRose: "#fb7185",
+          labelInk: "#e2e8f0",
+          labelHalo: "#0f172a",
+          pillFill: "#e2e8f0",
+          pillText: "#0f172a",
+          neg: {
+            head: "#be123c",
+            border: "#9f1239",
+            sub: "#fecdd3",
+            body: "#1e293b",
+          },
+          close: {
+            head: "#475569",
+            border: "#64748b",
+            sub: "#e2e8f0",
+            body: "#1e293b",
+          },
+          pos: {
+            head: "#16a34a",
+            border: "#15803d",
+            body: "#1e293b",
+            sub: "#94a3b8",
+          },
+          foot: "#475569",
+        },
+        light: {
+          svgBg: "#ffffff",
+          title: "#1e293b",
+          subtitle: "#64748b",
+          ink: "#1e293b",
+          muted: "#64748b",
+          faint: "#94a3b8",
+          cardFill: "#ffffff",
+          cardStroke: "#cbd5e1",
+          chipFill: "#fffbeb",
+          chipStroke: "#f59e0b",
+          chipLabel: "#b45309",
+          chipText: "#92400e",
+          campaignFill: "#f1f5f9",
+          campaignStroke: "#cbd5e1",
+          campaignText: "#475569",
+          arrow: "#475569",
+          arrowRose: "#e11d48",
+          labelInk: "#1e293b",
+          labelHalo: "#ffffff",
+          pillFill: "#1e293b",
+          pillText: "#ffffff",
+          neg: {
+            head: "#e11d48",
+            border: "#fda4af",
+            sub: "#fecdd3",
+            body: "#ffffff",
+          },
+          close: {
+            head: "#334155",
+            border: "#cbd5e1",
+            sub: "#e2e8f0",
+            body: "#ffffff",
+          },
+          pos: {
+            head: "#16a34a",
+            border: "#86efac",
+            body: "#ffffff",
+            sub: "#64748b",
+          },
+          foot: "#94a3b8",
+        },
+      };
+      let CURRENT = "dark"; // default theme — dark
+      let T = THEMES[CURRENT];
+
+      // ---- style constants ----
+      const FONT =
+        "'Inter','Noto Sans Bengali','Hind Siliguri','SolaimanLipi',-apple-system,'Segoe UI',sans-serif";
+      const MONO = "'JetBrains Mono','Fira Code',Consolas,monospace";
+
+      // ---- layout constants (full width) ----
+      const SPINE_X = 380,
+        SPINE_W = 540,
+        SPINE_CX = 650;
+      const LEFT_X = 20,
+        LEFT_W = 340,
+        LEFT_CX = 190;
+      const RIGHT_X = 980,
+        RIGHT_W = 300,
+        BUS_X = 940;
+      const CHIP_H = 48;
+
+      // ---- svg helpers ----
+      const svg = document.getElementById("diagram");
+      const NS = "http://www.w3.org/2000/svg";
+      let defs;
+      function el(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        (parent || svg).appendChild(e);
+        return e;
+      }
+      function marker(id, color) {
+        const m = el(
+          "marker",
+          {
+            id,
+            viewBox: "0 0 10 10",
+            refX: 8.5,
+            refY: 5,
+            markerWidth: 7,
+            markerHeight: 7,
+            orient: "auto-start-reverse",
+          },
+          defs,
+        );
+        el("path", { d: "M0 0L10 5L0 10z", fill: color }, m);
+      }
+      function txt(x, y, str, attrs, parent) {
+        const t = el(
+          "text",
+          Object.assign({ x, y, "font-family": FONT }, attrs),
+          parent,
+        );
+        t.textContent = str;
+        return t;
+      }
+      const mctx = document.createElement("canvas").getContext("2d");
+      function cfont(size, weight, style) {
+        return [style, weight, size + "px", FONT].filter(Boolean).join(" ");
+      }
+      function textW(str, size, weight, style) {
+        mctx.font = cfont(size, weight, style);
+        return mctx.measureText(str).width;
+      }
+      function wrap(str, size, weight, style, maxW) {
+        mctx.font = cfont(size, weight, style);
+        const words = str.split(" ");
+        const lines = [];
+        let line = "";
+        for (const w of words) {
+          const test = line ? line + " " + w : w;
+          if (mctx.measureText(test).width > maxW && line) {
+            lines.push(line);
+            line = w;
+          } else line = test;
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+      // wrap where the FIRST line starts after an inline label (narrower), later lines use full width
+      function wrapInline(str, size, weight, style, firstMax, restMax) {
+        mctx.font = cfont(size, weight, style);
+        const words = str.split(" ");
+        const lines = [];
+        let line = "";
+        let max = firstMax;
+        for (const w of words) {
+          const test = line ? line + " " + w : w;
+          if (mctx.measureText(test).width > max && line) {
+            lines.push(line);
+            line = w;
+            max = restMax;
+          } else line = test;
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+      function arrow(pts, color, dashed, markerId) {
+        const d = "M" + pts.map((p) => p[0] + " " + p[1]).join(" L ");
+        const a = {
+          d,
+          fill: "none",
+          stroke: color,
+          "stroke-width": 2,
+          "marker-end": "url(#" + markerId + ")",
+        };
+        if (dashed) a["stroke-dasharray"] = "7 5";
+        el("path", a);
+      }
+      function line(x1, y1, x2, y2, color, dashed) {
+        const a = { x1, y1, x2, y2, stroke: color, "stroke-width": 2 };
+        if (dashed) a["stroke-dasharray"] = "7 5";
+        el("line", a);
+      }
+      function label(x, y, str, anchor) {
+        return txt(x, y, str, {
+          "font-size": 12.5,
+          "font-weight": 600,
+          fill: T.labelInk,
+          "paint-order": "stroke",
+          stroke: T.labelHalo,
+          "stroke-width": 4,
+          "stroke-linejoin": "round",
+          "text-anchor": anchor || "start",
+        });
+      }
+      function endPill(cx, y) {
+        el("rect", {
+          x: cx - 70,
+          y,
+          width: 140,
+          height: 38,
+          rx: 19,
+          fill: T.pillFill,
+        });
+        txt(cx, y + 25, "Call ends", {
+          "font-size": 14,
+          "font-weight": 600,
+          fill: T.pillText,
+          "text-anchor": "middle",
+        });
+      }
+      // small trigger rectangle used as the source of the retry-exhausted path
+      function drawTrigger(cx, y, w, title, sub) {
+        const h = 62;
+        el("rect", {
+          x: cx - w / 2,
+          y,
+          width: w,
+          height: h,
+          rx: 10,
+          fill: T.chipFill,
+          stroke: T.chipStroke,
+          "stroke-width": 1.5,
+        });
+        txt(cx, y + 20, "RETRY LIMIT", {
+          "font-size": 9.5,
+          "font-weight": 800,
+          fill: T.chipLabel,
+          "letter-spacing": "2",
+          "text-anchor": "middle",
+        });
+        txt(cx, y + 37, title, {
+          "font-size": 13.5,
+          "font-weight": 600,
+          fill: T.chipText,
+          "text-anchor": "middle",
+        });
+        txt(cx, y + 53, sub, {
+          "font-size": 10,
+          fill: T.muted,
+          "text-anchor": "middle",
+        });
+        return y + h;
+      }
+
+      // ---- stage card metrics & drawing (Agent: prompt inline · User: <User Response>) ----
+      const CL = {
+        head: 36,
+        padTop: 19,
+        agentLH: 25,
+        secGap: 21,
+        bottomPad: 17,
+      };
+      const LABEL_SIZE = 15.5;
+      const PROMPT_SIZE = 17;
+      const USER_SIZE = 15;
+      function cardMetrics(cfg, width) {
+        const labW = textW("Agent:", LABEL_SIZE, 700) + 7;
+        const userLW = textW("User:", LABEL_SIZE, 700) + 7;
+        const lines = wrapInline(
+          QUERIES[cfg.query].prompt,
+          PROMPT_SIZE,
+          400,
+          "",
+          width - 32 - labW,
+          width - 32,
+        );
+        return { lines, labW, userLW };
+      }
+      function cardHeight(cfg, width) {
+        return (
+          CL.head +
+          CL.padTop +
+          (cardMetrics(cfg, width).lines.length - 1) * CL.agentLH +
+          CL.secGap +
+          CL.bottomPad
+        );
+      }
+      function drawCard(cfg, x, y, w, h) {
+        const g = el("g", {});
+        const clipId = "card-clip-" + cfg.id;
+        const cp = el("clipPath", { id: clipId }, defs);
+        el("rect", { x, y, width: w, height: h, rx: 12 }, cp);
+        el(
+          "rect",
+          {
+            x,
+            y,
+            width: w,
+            height: h,
+            rx: 12,
+            fill: T.cardFill,
+            stroke: T.cardStroke,
+            "stroke-width": 1.5,
+          },
+          g,
+        );
+        const hg = el("g", { "clip-path": "url(#" + clipId + ")" }, g);
+        el("rect", { x, y, width: w, height: CL.head, fill: cfg.color }, hg);
+        txt(
+          x + 16,
+          y + 24,
+          cfg.n + " · " + cfg.agent,
+          { "font-size": 15.5, "font-weight": 700, fill: "#ffffff" },
+          hg,
+        );
+        const m = cardMetrics(cfg, w);
+        const base = y + CL.head + CL.padTop;
+        // "Agent:" + prompt on the same line (wraps underneath)
+        txt(
+          x + 16,
+          base,
+          "Agent:",
+          { "font-size": LABEL_SIZE, "font-weight": 700, fill: T.ink },
+          g,
+        );
+        m.lines.forEach((ln, i) => {
+          if (i === 0)
+            txt(
+              x + 16 + m.labW,
+              base,
+              ln,
+              { "font-size": PROMPT_SIZE, fill: T.ink },
+              g,
+            );
+          else
+            txt(
+              x + 16,
+              base + i * CL.agentLH,
+              ln,
+              { "font-size": PROMPT_SIZE, fill: T.ink },
+              g,
+            );
+        });
+        // "User:" + <User Response> on one line
+        const uy = base + (m.lines.length - 1) * CL.agentLH + CL.secGap;
+        txt(
+          x + 16,
+          uy,
+          "User:",
+          { "font-size": LABEL_SIZE, "font-weight": 700, fill: T.ink },
+          g,
+        );
+        txt(
+          x + 16 + m.userLW,
+          uy,
+          "<User Response>",
+          { "font-size": USER_SIZE, "font-style": "italic", fill: T.muted },
+          g,
+        );
+      }
+      function drawChip(cx, y, w, desc) {
+        el("rect", {
+          x: cx - w / 2,
+          y,
+          width: w,
+          height: CHIP_H,
+          rx: 10,
+          fill: T.chipFill,
+          stroke: T.chipStroke,
+          "stroke-width": 1.5,
+        });
+        txt(cx, y + 19, "LLM CALL", {
+          "font-size": 9.5,
+          "font-weight": 800,
+          fill: T.chipLabel,
+          "letter-spacing": "2",
+          "text-anchor": "middle",
+        });
+        txt(cx, y + 38, desc, {
+          "font-size": 13.5,
+          "font-weight": 600,
+          fill: T.chipText,
+          "text-anchor": "middle",
+        });
+      }
+
+      // ---- response module metrics & drawing (one standalone rectangle per response) ----
+      const MD = { head: 46, padTop: 14, lineH: 19, bottomPad: 15 };
+      function modMetrics(m, w) {
+        const innerW = w - 32;
+        const lines = wrap(RESPONSES[m.key], 13, 400, "", innerW);
+        /* ----- USED AT section (temporarily commented out — restore later) -----
+  const used = wrap(m.used, 11, 400, '', innerW);
+  const h = MD.head + MD.padTop + (lines.length-1)*MD.lineH
+          + MD.usedGap + MD.usedLabelGap + (used.length-1)*MD.usedLineH + MD.bottomPad;
+  return { lines, used, h };
+  ------------------------------------------------------------------ */
+        const h =
+          MD.head + MD.padTop + (lines.length - 1) * MD.lineH + MD.bottomPad;
+        return { lines, h };
+      }
+      function drawModule(m, x, y, w) {
+        const met = m._met,
+          tone = m.kind === "neg" ? T.neg : T.close,
+          h = met.h;
+        el("rect", {
+          x,
+          y,
+          width: w,
+          height: h,
+          rx: 12,
+          fill: tone.body,
+          stroke: tone.border,
+          "stroke-width": 1.5,
+        });
+        const cp = el("clipPath", { id: "mod-clip-" + m.key }, defs);
+        el("rect", { x, y, width: w, height: h, rx: 12 }, cp);
+        const hg = el("g", { "clip-path": "url(#mod-clip-" + m.key + ")" });
+        el("rect", { x, y, width: w, height: MD.head, fill: tone.head }, hg);
+        txt(
+          x + 16,
+          y + 20,
+          m.key,
+          {
+            "font-size": 12.5,
+            "font-weight": 700,
+            fill: "#ffffff",
+            "font-family": MONO,
+          },
+          hg,
+        );
+        txt(x + 16, y + 37, m.sub, { "font-size": 10.5, fill: tone.sub }, hg);
+        let cy = y + MD.head + MD.padTop;
+        met.lines.forEach((ln, i) =>
+          txt(x + 16, cy + i * MD.lineH, ln, { "font-size": 13, fill: T.ink }),
+        );
+        /* ----- USED AT section (temporarily commented out — restore later) -----
+  cy += (met.lines.length-1)*MD.lineH + MD.usedGap;
+  txt(x+16, cy, 'USED AT', {'font-size':9.5, 'font-weight':700, fill:T.faint, 'letter-spacing':'1'});
+  cy += MD.usedLabelGap;
+  met.used.forEach((ln,i) => txt(x+16, cy + i*MD.usedLineH, ln, {'font-size':11, fill:tone.used}));
+  ------------------------------------------------------------------ */
+      }
+
+      // ---- render (called on load and on every theme switch) ----
+      function render() {
+        svg.innerHTML = "";
+        defs = el("defs", {});
+        marker("arrSlate", T.arrow);
+        marker("arrRose", T.arrowRose);
+
+        // ----- layout -----
+        // Collapse the reserved header space when both optional heading lines are hidden.
+        const hasHeaderText = Boolean(
+          OPTIONAL_TEXT.title?.trim() || OPTIONAL_TEXT.subtitle?.trim(),
+        );
+        const topOffset = hasHeaderText ? 0 : 80;
+        let cursor = 172 - topOffset;
+        STAGES.forEach((s) => {
+          s.cardH = cardHeight(s, SPINE_W); // each card sized to its own content
+          s.cardY = cursor;
+          cursor += s.cardH + 30;
+          s.chipY = cursor;
+          cursor += CHIP_H + 60;
+        });
+        const posY = cursor;
+        const pp = STAGES[1];
+        FALLBACK.cardH = cardHeight(FALLBACK, LEFT_W);
+        FALLBACK.cardY = pp.cardY;
+        FALLBACK.chipY = FALLBACK.cardY + FALLBACK.cardH + 30;
+        const chipB = (s) => s.chipY + CHIP_H;
+        const branchY = (s) => chipB(s) + 30;
+
+        // right column: negative_acknowledgement (used ONCE) + negative (separate rectangle)
+        const ACK = RESP_MODULES.ack,
+          NEG = RESP_MODULES.negative,
+          FB = RESP_MODULES.fallback,
+          HUP = RESP_MODULES.hangup;
+        ACK._met = modMetrics(ACK, RIGHT_W);
+        NEG._met = modMetrics(NEG, RIGHT_W);
+        FB._met = modMetrics(FB, LEFT_W);
+        HUP._met = modMetrics(HUP, LEFT_W);
+
+        const byW = branchY(STAGES[0]);
+        const ackTop = byW - 64;
+        const ackBottom = ackTop + ACK._met.h;
+        const ackEndY = ackBottom + 30;
+
+        const negTop = ackEndY + 38 + 34;
+        const negBottom = negTop + NEG._met.h;
+        const negEndY = negBottom + 30;
+        const negTapY = Math.min(
+          Math.max((branchY(pp) + branchY(STAGES[2])) / 2, negTop + 30),
+          negBottom - 24,
+        );
+
+        // left column: fallback + call_hangup, each its own rectangle with Call ends
+        const fbTop = chipB(FALLBACK) + 44;
+        const fbBottom = fbTop + FB._met.h;
+        const fbEndY = fbBottom + 30;
+        const retryTop = fbEndY + 38 + 38; // retry-exhausted trigger rectangle
+        const retryBottom = retryTop + 62;
+        const hupTop = retryBottom + 34;
+        const hupBottom = hupTop + HUP._met.h;
+        const hupEndY = hupBottom + 30;
+
+        // negative bus (only the stages that use `negative`)
+        const joinYs = [STAGES[1], STAGES[2], STAGES[3], STAGES[4]].map(
+          branchY,
+        );
+        const niY = byW + 10;
+        const busTop = niY;
+        const busBottom = Math.max(...joinYs, negTapY);
+
+        const posLines = wrap(RESPONSES.positive, 14, 400, "", SPINE_W - 32);
+        const posH = 36 + 16 + 20 + (posLines.length - 1) * 21 + 10 + 16 + 14;
+        const endY = posY + posH + 30;
+        const totalH =
+          Math.max(endY + 38, ackEndY + 38, negEndY + 38, hupEndY + 38) + 52;
+        svg.setAttribute("viewBox", "0 0 1300 " + totalH);
+
+        // ----- title & campaign -----
+        // Optional diagram title: rendered only when OPTIONAL_TEXT.title is provided.
+        if (OPTIONAL_TEXT.title?.trim()) {
+          txt(650, 42, OPTIONAL_TEXT.title, {
+            "font-size": 29,
+            "font-weight": 800,
+            fill: T.title,
+            "text-anchor": "middle",
+          });
+        }
+        // Optional subtitle: rendered only when OPTIONAL_TEXT.subtitle is provided.
+        if (OPTIONAL_TEXT.subtitle?.trim()) {
+          txt(650, 68, OPTIONAL_TEXT.subtitle, {
+            "font-size": 14.5,
+            fill: T.subtitle,
+            "text-anchor": "middle",
+          });
+        }
+        el("rect", {
+          x: SPINE_CX - 80,
+          y: 104 - topOffset,
+          width: 160,
+          height: 38,
+          rx: 19,
+          fill: T.campaignFill,
+          stroke: T.campaignStroke,
+          "stroke-width": 1.5,
+        });
+        txt(SPINE_CX, 128 - topOffset, "Call starts", {
+          "font-size": 13,
+          "font-weight": 600,
+          fill: T.campaignText,
+          "text-anchor": "middle",
+        });
+
+        // ----- cards & chips -----
+        STAGES.forEach((s) => {
+          drawCard(s, SPINE_X, s.cardY, SPINE_W, s.cardH);
+          drawChip(SPINE_CX, s.chipY, s.chipW || 360, s.llm);
+        });
+        drawCard(FALLBACK, LEFT_X, FALLBACK.cardY, LEFT_W, FALLBACK.cardH);
+        drawChip(LEFT_CX, FALLBACK.chipY, 320, FALLBACK.llm);
+
+        // ----- the FOUR standalone response rectangles + their Call ends -----
+        drawModule(ACK, RIGHT_X, ackTop, RIGHT_W);
+        arrow(
+          [
+            [RIGHT_X + RIGHT_W / 2, ackBottom],
+            [RIGHT_X + RIGHT_W / 2, ackEndY],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        endPill(RIGHT_X + RIGHT_W / 2, ackEndY);
+
+        drawModule(NEG, RIGHT_X, negTop, RIGHT_W);
+        arrow(
+          [
+            [RIGHT_X + RIGHT_W / 2, negBottom],
+            [RIGHT_X + RIGHT_W / 2, negEndY],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        endPill(RIGHT_X + RIGHT_W / 2, negEndY);
+
+        drawModule(FB, LEFT_X, fbTop, LEFT_W);
+        arrow(
+          [
+            [LEFT_CX, fbBottom],
+            [LEFT_CX, fbEndY],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        endPill(LEFT_CX, fbEndY);
+
+        drawTrigger(
+          LEFT_CX,
+          retryTop,
+          LEFT_W - 40,
+          "Max retries exhausted",
+          "silent / unclear replies at any stage",
+        );
+        arrow(
+          [
+            [LEFT_CX, retryBottom],
+            [LEFT_CX, hupTop],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        drawModule(HUP, LEFT_X, hupTop, LEFT_W);
+        arrow(
+          [
+            [LEFT_CX, hupBottom],
+            [LEFT_CX, hupEndY],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        endPill(LEFT_CX, hupEndY);
+
+        // ----- positive confirmation + end -----
+        el("rect", {
+          x: SPINE_X,
+          y: posY,
+          width: SPINE_W,
+          height: posH,
+          rx: 12,
+          fill: T.pos.body,
+          stroke: T.pos.border,
+          "stroke-width": 1.5,
+        });
+        const cpp = el("clipPath", { id: "clip-pos" }, defs);
+        el(
+          "rect",
+          { x: SPINE_X, y: posY, width: SPINE_W, height: posH, rx: 12 },
+          cpp,
+        );
+        const pg = el("g", { "clip-path": "url(#clip-pos)" });
+        el(
+          "rect",
+          { x: SPINE_X, y: posY, width: SPINE_W, height: 36, fill: T.pos.head },
+          pg,
+        );
+        txt(
+          SPINE_X + 16,
+          posY + 24,
+          "✓ Positive Confirmation — site visit booked",
+          { "font-size": 15.5, "font-weight": 700, fill: "#ffffff" },
+          pg,
+        );
+        let pcy = posY + 36 + 16 + 20;
+        posLines.forEach((ln, i) =>
+          txt(SPINE_X + 16, pcy + i * 21, ln, { "font-size": 14, fill: T.ink }),
+        );
+        pcy += (posLines.length - 1) * 21 + 10 + 16;
+        txt(
+          SPINE_X + 16,
+          pcy,
+          "Date & time noted · team will follow up with details",
+          { "font-size": 12, "font-style": "italic", fill: T.pos.sub },
+        );
+        arrow(
+          [
+            [SPINE_CX, posY + posH],
+            [SPINE_CX, endY],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        endPill(SPINE_CX, endY);
+
+        // ----- negative bus into the `negative` rectangle -----
+        line(BUS_X, busTop, BUS_X, busBottom, T.arrowRose, true);
+        arrow(
+          [
+            [BUS_X, negTapY],
+            [RIGHT_X, negTapY],
+          ],
+          T.arrowRose,
+          true,
+          "arrRose",
+        );
+
+        // ----- arrows -----
+        // Call starts -> welcome
+        arrow(
+          [
+            [SPINE_CX, 142 - topOffset],
+            [SPINE_CX, 172 - topOffset],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        // card -> LLM chip (shows where each LLM call comes from)
+        STAGES.forEach((s) =>
+          arrow(
+            [
+              [SPINE_CX, s.cardY + s.cardH],
+              [SPINE_CX, s.chipY],
+            ],
+            T.arrow,
+            false,
+            "arrSlate",
+          ),
+        );
+        arrow(
+          [
+            [LEFT_CX, FALLBACK.cardY + FALLBACK.cardH],
+            [LEFT_CX, FALLBACK.chipY],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+
+        // stage branches — all outcomes on ONE horizontal line
+        function spineBranches(s, nextTop, posLabel, negDropX) {
+          const b = chipB(s),
+            by = b + 30;
+          arrow(
+            [
+              [SPINE_CX, b],
+              [SPINE_CX, nextTop],
+            ],
+            T.arrow,
+            false,
+            "arrSlate",
+          );
+          label(SPINE_CX + 10, by - 8, posLabel);
+          line(negDropX, b, negDropX, by, T.arrowRose, true);
+          line(negDropX, by, BUS_X, by, T.arrowRose, true);
+          label(negDropX + 10, by - 8, "Negative");
+        }
+        // welcome: Others · Positive · Not interested · Negative — all on one line,
+        // every tap starting ON the chip's bottom edge (so each arrow is visibly connected)
+        (function welcomeBranches() {
+          const s = STAGES[0],
+            b = chipB(s),
+            by = b + 30;
+          const chipR = SPINE_CX + (s.chipW || 360) / 2; // right edge of the LLM chip
+          const othersX = 470,
+            niX = 740;
+          const niW = textW("Not interested", 12.5, 600);
+          const negX = Math.min(niX + 20 + niW, chipR - 14); // stays on the chip bottom edge
+          // Positive
+          arrow(
+            [
+              [SPINE_CX, b],
+              [SPINE_CX, pp.cardY],
+            ],
+            T.arrow,
+            false,
+            "arrSlate",
+          );
+          label(SPINE_CX + 10, by - 8, "Positive");
+          // Others -> Fallback Agent card
+          arrow(
+            [
+              [othersX, b],
+              [othersX, by],
+              [LEFT_CX, by],
+              [LEFT_CX, FALLBACK.cardY],
+            ],
+            T.arrow,
+            false,
+            "arrSlate",
+          );
+          label(othersX + 10, by - 8, "Others");
+          // Not interested -> joins the negative bus
+          line(niX, b, niX, niY, T.arrowRose, true);
+          line(niX, niY, BUS_X, niY, T.arrowRose, true);
+          label(niX + 10, by - 8, "Not interested");
+          // Negative -> negative_acknowledgement box (one arrow, used once)
+          arrow(
+            [
+              [negX, b],
+              [negX, by],
+              [RIGHT_X, by],
+            ],
+            T.arrowRose,
+            true,
+            "arrRose",
+          );
+          label(negX + 10, by - 8, "Negative");
+        })();
+        spineBranches(pp, STAGES[2].cardY, "Positive", 780);
+        spineBranches(STAGES[2], STAGES[3].cardY, "Positive", 780);
+        spineBranches(STAGES[3], STAGES[4].cardY, "Positive + date", 780);
+        spineBranches(STAGES[4], posY, "Positive + time", 780);
+
+        // fallback branches: Negative goes straight down into the `fallback` rectangle
+        const fB = chipB(FALLBACK),
+          fby = fB + 30;
+        const ppMid = pp.cardY + pp.cardH / 2;
+        arrow(
+          [
+            [LEFT_CX, fB],
+            [LEFT_CX, fbTop],
+          ],
+          T.arrowRose,
+          true,
+          "arrRose",
+        );
+        label(LEFT_CX + 10, fB + 20, "Negative");
+        // Positive: use only straight, 90-degree segments. The vertical
+        // section runs through the clear gap between the left and center cards.
+        const positiveRouteX =
+          LEFT_X + LEFT_W + (SPINE_X - (LEFT_X + LEFT_W)) / 2;
+        arrow(
+          [
+            [280, fB],
+            [280, fby],
+            [positiveRouteX, fby],
+            [positiveRouteX, ppMid],
+            [SPINE_X, ppMid],
+          ],
+          T.arrow,
+          false,
+          "arrSlate",
+        );
+        label(288, fby - 8, "Positive");
+
+        // ----- background (drawn last, pushed behind everything) -----
+        const bg = el("rect", {
+          x: 0,
+          y: 0,
+          width: 1300,
+          height: totalH,
+          fill: T.svgBg,
+        });
+        svg.insertBefore(bg, svg.firstChild);
+
+        // Optional footer: rendered only when OPTIONAL_TEXT.footer is provided.
+        if (OPTIONAL_TEXT.footer?.trim()) {
+          txt(650, totalH - 16, OPTIONAL_TEXT.footer, {
+            "font-size": 12,
+            fill: T.foot,
+            "text-anchor": "middle",
+          });
+        }
+      }
+
+      // ---- theme switching ----
+      function applyTheme() {
+        document.body.dataset.theme = CURRENT;
+        const btn = document.getElementById("themeBtn");
+        if (btn)
+          btn.textContent =
+            CURRENT === "dark" ? "☀️ Light theme" : "🌙 Dark theme";
+      }
+      function toggleTheme() {
+        CURRENT = CURRENT === "dark" ? "light" : "dark";
+        T = THEMES[CURRENT];
+        applyTheme();
+        render();
+      }
+
+      // ---- downloads ----
+      function serializeSVG() {
+        const clone = svg.cloneNode(true);
+        clone.setAttribute("xmlns", NS);
+        const vb = svg.viewBox.baseVal;
+        clone.setAttribute("width", vb.width * 2);
+        clone.setAttribute("height", vb.height * 2);
+        return new XMLSerializer().serializeToString(clone);
+      }
+      function downloadSVG() {
+        const blob = new Blob([serializeSVG()], {
+          type: "image/svg+xml;charset=utf-8",
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "bijazen-conversation-flow.svg";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+      function downloadPNG() {
+        const xml = serializeSVG();
+        const img = new Image();
+        img.onload = function () {
+          const c = document.createElement("canvas");
+          c.width = img.width;
+          c.height = img.height;
+          c.getContext("2d").drawImage(img, 0, 0);
+          const a = document.createElement("a");
+          a.href = c.toDataURL("image/png");
+          a.download = "bijazen-conversation-flow.png";
+          a.click();
+        };
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+      }
+
+      // ---- boot ----
+      applyTheme();
+      render();
+    </script>
+    <script
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw=="
+      data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}'
+      crossorigin="anonymous"
+    ></script>
+  </body>
+</html>

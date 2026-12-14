@@ -5,7 +5,7 @@ load_dotenv(".env")
 
 
 # GLOBAL Configs
-LANGUAGE = "hi"
+LANGUAGE = "bn"
 
 # SPEECHIFY
 # API KEY

@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv(".env")
 
 # GLOBAL
-LANGUAGE = "hi"
+LANGUAGE = "bn"
 
 # DEEPGRAM
 # API KEY
@@ -50,3 +50,7 @@ ASSEMBLYAI_API_KEY = os.getenv("ASSEMBLYAI_API_KEY")
 # API KEY
 CARTESIA_API_KEY = os.getenv("CARTESIA_API_KEY")
 CARTESIA_MODEL_NAME = "ink-whisper"
+
+# SPEECHMATICS
+SPEECHMATICS_API_KEY = os.getenv("SPEECHMATICS_API_KEY")
+SPEECHMATICS_MODEL_NAME = "linden-1"

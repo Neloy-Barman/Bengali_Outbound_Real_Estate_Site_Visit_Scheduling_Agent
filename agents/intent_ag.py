@@ -5,8 +5,9 @@ import logging
 from livekit.agents import Agent
 
 # Agents
-from agents.course_ag import CourseAgent
+# from agents.course_ag import CourseAgent
 from agents.fallback_ag import FallbackAgent
+from agents.property_pitch_ag import PropertyPitchAgent
 
 # Utilities
 from utils.LLMs.groq_llm import groq_llm_call
@@ -32,18 +33,22 @@ class IntentDetectorAgent(Agent):
         self.initial_prompt = QUERIES["welcome"]["prompt"]
         self.actions = {
             "Positive": {
-                "text": QUERIES["course"]["prompt"],
+                "text": QUERIES["property_pitch"]["prompt"],
                 "action": lambda: self.session.update_agent(
-                    agent=CourseAgent(),
+                    agent=PropertyPitchAgent(),
                 ),
             },
             "Negative": {
                 "text": RESPONSES["negative_acknowledgement"],
-                "action": lambda: self.session.shutdown(drain=True),
+                "action": lambda: self.session.shutdown(
+                    drain=True,
+                ),
             },
             "Not_Interested": {
                 "text": RESPONSES["call_hangup"],
-                "action": lambda: self.session.shutdown(drain=True),
+                "action": lambda: self.session.shutdown(
+                    drain=True,
+                ),
             },
             "Others": {
                 "text": QUERIES["fallback"]["prompt"],
@@ -73,7 +78,9 @@ class IntentDetectorAgent(Agent):
         # Answer
         answer = usr_msg
         chat_ctx = generate_chat_context(
-            SYSTEM_PROMPT=INTENT_DETECTION_PROMPT, question=question, answer=answer
+            SYSTEM_PROMPT=INTENT_DETECTION_PROMPT,
+            question=question,
+            answer=answer,
         )
 
         # LLM Response Generation
@@ -85,7 +92,11 @@ class IntentDetectorAgent(Agent):
         intent = json_response["intent"]
         # Choosen Intent
         chosen = self.actions.get(intent)
+
         # Executions
-        self.session.say(text=chosen["text"])
+        self.session.say(
+            text=chosen["text"],
+        )
         self.session.userdata.silence_retry = 0
+
         return chosen["action"]()
