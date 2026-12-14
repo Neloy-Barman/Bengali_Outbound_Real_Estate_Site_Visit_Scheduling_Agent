@@ -88,8 +88,8 @@ $0.000630 (LLM) + $0.004750 (STT) + $0.027050 (TTS) = $0.032430
 Clone the repository and navigate to the project directory.
 
 ```bash
-git clone https://github.com/Neloy-Barman/neotech_voice_assistant.git
-cd neotech_voice_assistant
+git clone https://github.com/Neloy-Barman/Bengali_Outbound_Real_Estate_Site_Visit_Scheduling_Agent.git
+cd Bengali_Outbound_Real_Estate_Site_Visit_Scheduling_Agent
 ```
 
 **Step 2: Create a Python virtual environment**
